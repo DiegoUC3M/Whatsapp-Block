@@ -50,13 +50,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = ContactListAdapter { name ->
-            BlockedContactsRepository.removeContact(this, name)
-            refreshContactList()
-        }
+        adapter = ContactListAdapter(::confirmDeleteContact)
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter
+    }
+
+    private fun confirmDeleteContact(name: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.delete_rule_title)
+            .setMessage(getString(R.string.delete_rule_message, name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.btn_delete_rule) { _, _ ->
+                BlockedContactsRepository.removeContact(this, name)
+                refreshContactList()
+            }.show()
     }
 
     private fun setupListeners() {
