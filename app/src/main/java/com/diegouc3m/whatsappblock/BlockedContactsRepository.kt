@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.Calendar
 
 /**
  * Represents a time slot with start and end times in hours and minutes.
@@ -15,19 +16,15 @@ data class TimeSlot(
 ) {
     fun serialize(): String = String.format("%02d:%02d-%02d:%02d", startHour, startMinute, endHour, endMinute)
 
-    fun isCurrentlyActive(): Boolean {
-        val now = java.util.Calendar.getInstance()
-        val currentMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
-        val startMinutes = startHour * 60 + startMinute
-        val endMinutes = endHour * 60 + endMinute
+    private val startMinutes: Int get() = startHour * 60 + startMinute
+    private val endMinutes: Int get() = endHour * 60 + endMinute
+    private val spansMidnight: Boolean get() = endMinutes < startMinutes
 
-        return if (startMinutes <= endMinutes) {
-            currentMinutes in startMinutes..endMinutes
-        } else {
-            // Overnight range: e.g. 22:00 - 06:00
-            currentMinutes >= startMinutes || currentMinutes <= endMinutes
-        }
-    }
+    internal fun includesOnStartDay(minute: Int): Boolean =
+        minute >= startMinutes && (spansMidnight || minute <= endMinutes)
+
+    internal fun includesOnFollowingDay(minute: Int): Boolean =
+        spansMidnight && minute <= endMinutes
 
     companion object {
         fun deserialize(s: String): TimeSlot? {
@@ -92,18 +89,20 @@ data class ScheduleGroup(
             return ScheduleGroup(days, slots)
         }
 
-        /** Returns the current weekday as an index 0 = Monday … 6 = Sunday. */
-        fun currentDayIndex(): Int {
-            val cal = java.util.Calendar.getInstance()
-            return when (cal.get(java.util.Calendar.DAY_OF_WEEK)) {
-                java.util.Calendar.MONDAY -> 0
-                java.util.Calendar.TUESDAY -> 1
-                java.util.Calendar.WEDNESDAY -> 2
-                java.util.Calendar.THURSDAY -> 3
-                java.util.Calendar.FRIDAY -> 4
-                java.util.Calendar.SATURDAY -> 5
-                else -> 6 // Sunday
-            }
+        internal fun isActiveAt(groups: List<ScheduleGroup>, now: Calendar): Boolean {
+            if (groups.isEmpty()) return true
+
+            val today = (now.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + DAY_COUNT) % DAY_COUNT
+            val yesterday = (today + DAY_COUNT - 1) % DAY_COUNT
+            val minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+
+            val todayGroup = groups.firstOrNull { today in it.days }
+            if (todayGroup != null &&
+                (todayGroup.slots.isEmpty() || todayGroup.slots.any { it.includesOnStartDay(minute) })
+            ) return true
+
+            val yesterdayGroup = groups.firstOrNull { yesterday in it.days }
+            return yesterdayGroup?.slots?.any { it.includesOnFollowingDay(minute) } == true
         }
     }
 }
@@ -439,19 +438,13 @@ object BlockedContactsRepository {
      * If schedule is disabled for the contact, always returns true (blocking always active).
      * If schedule is enabled:
      *   - No groups configured = always active.
-     *   - Otherwise, only the group containing today's weekday applies. If no group
-     *     covers today, blocking is inactive. If today's group has no slots, blocking
-     *     is active all day; otherwise it is active only within the group's time slots.
+     *   - A selected weekday with no slots is active all day.
+     *   - Slots start on their selected weekdays. Overnight slots remain active
+     *     through their end time on the following day.
      */
     fun isWithinScheduleForContact(context: Context, contact: String): Boolean {
         if (!isContactScheduleEnabled(context, contact)) return true
-        val groups = getContactScheduleGroups(context, contact)
-        if (groups.isEmpty()) return true // No groups configured = always active
-
-        val today = ScheduleGroup.currentDayIndex()
-        val group = groups.firstOrNull { today in it.days } ?: return false
-        if (group.slots.isEmpty()) return true // Day selected with no slots = active all day
-        return group.slots.any { it.isCurrentlyActive() }
+        return ScheduleGroup.isActiveAt(getContactScheduleGroups(context, contact), Calendar.getInstance())
     }
 
     /**
