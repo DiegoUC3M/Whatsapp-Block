@@ -10,6 +10,8 @@ Escribe el nombre exacto mostrado en la cabecera del chat. Cada regla admite:
 - Una cuota de 0 a 50 minutos por hora del reloj: al agotarla, vuelve atrás hasta la siguiente hora.
 - Activación individual y borrado de la regla. El contador diario se muestra en modo cuota.
 
+Si una franja termina antes de su hora de inicio, continúa al día siguiente. Por ejemplo, una franja del viernes de 22:00 a 06:00 sigue activa el sábado por la mañana aunque no hayas seleccionado el sábado.
+
 Antes de abrir los ajustes de accesibilidad, la app explica el acceso y pide una aceptación explícita. Rechazar permite seguir configurando reglas y leyendo la política. Android exige habilitar además el servicio de forma manual. En la pantalla principal puedes pausar todos los bloqueos, revocar la autorización o borrar los datos.
 
 El servicio reconoce únicamente una conversación con cabecera y campo de escritura visibles, dentro de una ventana activa y enfocada de WhatsApp/Business. Recomprueba esa ventana antes de usar Atrás. El contador utiliza tiempo monotónico mientras el dispositivo está encendido y desbloqueado; se detiene al salir del chat, pausar, revocar o interrumpirse el servicio. Los horarios se comprueban también mientras un chat permanece abierto.
