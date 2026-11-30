@@ -30,7 +30,7 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
       - name: Test, lint and build test APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
       - name: Verify release refuses missing upload signing
@@ -58,9 +58,9 @@ jobs:
         run: |
           jarsigner -J-Duser.language=en -J-Duser.country=US -verify app/build/outputs/bundle/release/app-release.aab > "$RUNNER_TEMP/bundle-signature.log" 2>&1
           grep -Fx "jar verified." "$RUNNER_TEMP/bundle-signature.log"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/release-manifest.log"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/release-manifest.log"
           grep -F "package: name='com.diegouc3m.whatsappblock'" "$RUNNER_TEMP/release-manifest.log"
-          grep -Fx "targetSdkVersion:'36'" "$RUNNER_TEMP/release-manifest.log"
+          grep -Fx "targetSdkVersion:'37'" "$RUNNER_TEMP/release-manifest.log"
           if grep -q '^application-debuggable' "$RUNNER_TEMP/release-manifest.log"; then
             echo "Release unexpectedly has android:debuggable enabled."
             exit 1

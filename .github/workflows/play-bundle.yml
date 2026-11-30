@@ -23,7 +23,7 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
       - name: Check and decode upload key
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.PAUSA_CHATS_KEYSTORE_BASE64 }}

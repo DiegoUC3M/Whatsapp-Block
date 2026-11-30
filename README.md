@@ -28,7 +28,7 @@ El servicio necesita acceso a la estructura de la pantalla y al título del chat
 
 ## Desarrollo y Google Play
 
-Android 8.0 o posterior; compile/target SDK 36; identificador de producción conservado: `com.diegouc3m.whatsappblock`.
+Android 8.0 o posterior; compile/target SDK 37; identificador de producción conservado: `com.diegouc3m.whatsappblock`.
 
 Lee [cómo compilar y configurar la firma](BUILDING.md). Las comprobaciones de los PR ejecutan tests, lint y compilación de debug; debug tiene un identificador separado y sirve para pruebas. El workflow manual **Build signed Play bundle** genera un AAB firmado mediante una clave de subida privada configurada en secrets, sin subirlo automáticamente a Play.
 

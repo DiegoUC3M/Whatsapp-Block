@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
 }
 
 val uploadKeystorePath = providers.environmentVariable("PAUSA_CHATS_KEYSTORE_PATH").orNull
@@ -13,12 +12,12 @@ val uploadSigningConfigured = listOf(
 
 android {
     namespace = "com.diegouc3m.whatsappblock"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.diegouc3m.whatsappblock"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 2
         versionName = "1.1.0"
     }
@@ -82,12 +81,6 @@ val verifyUploadSigning by tasks.registering {
 tasks.configureEach {
     if (name in setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle", "assembleRelease", "bundleRelease")) {
         dependsOn(verifyUploadSigning)
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

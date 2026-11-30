@@ -1,8 +1,8 @@
 # Compilar Pausa de Chats
 
-Requisitos: JDK 17, Android SDK Platform 36 y Build Tools 35.0.0. El wrapper fija Gradle 8.14.8 y verifica el SHA-256 de la distribución; el proyecto usa AGP 8.13.2 y Kotlin 2.3.21.
+Requisitos: JDK 17, Android SDK Platform 37.0 y Build Tools 36.0.0. El wrapper fija Gradle 9.9.3 y verifica el SHA-256 de la distribución; el proyecto usa AGP 9.5.3 y Kotlin 2.4.21 integrado en AGP.
 
-Los workflows inicializan las herramientas y licencias del SDK con `android-actions/setup-android@v3` antes de instalar Platform 36 y Build Tools 35.0.0 mediante `sdkmanager`.
+Los workflows inicializan las herramientas y licencias del SDK con `android-actions/setup-android@v4` antes de instalar Platform 37.0 y Build Tools 36.0.0 mediante `sdkmanager`.
 
 Configura `ANDROID_HOME` con tu SDK o crea un `local.properties` no versionado con `sdk.dir=/ruta/al/sdk`.
 
