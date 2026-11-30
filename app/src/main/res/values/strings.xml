@@ -29,6 +29,10 @@
     <string name="error_rename_name_too_long">El nombre no puede superar los 100 caracteres</string>
     <string name="toggle_schedule">Mostrar u ocultar ajustes del chat</string>
     <string name="blocking_enabled_title">Bloqueo de este chat</string>
+    <string name="rule_summary_disabled">Regla desactivada</string>
+    <string name="rule_summary_permanent">Bloqueo permanente</string>
+    <string name="rule_summary_scheduled">Bloqueo por horario</string>
+    <string name="rule_summary_schedule_no_days">Horario sin días seleccionados</string>
     <string name="block_mode_schedule">Horario / permanente</string>
     <string name="block_mode_quota">Minutos por hora</string>
     <string name="quota_minutes_label">Permitidos: %1$d min por hora</string>
