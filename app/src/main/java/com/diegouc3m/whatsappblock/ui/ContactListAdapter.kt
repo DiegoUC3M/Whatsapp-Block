@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.diegouc3m.whatsappblock.R
 import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
+import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 
@@ -106,6 +107,7 @@ class ContactListAdapter(
             }
 
             if (!isExpanded) {
+                refreshRuleSummary(name)
                 stopUsageTicker()
                 return
             }
@@ -116,6 +118,7 @@ class ContactListAdapter(
             binding.switchContactBlockingEnabled.isChecked = blockingEnabled
             binding.switchContactBlockingEnabled.setOnCheckedChangeListener { _, isChecked ->
                 BlockedContactsRepository.setContactBlockingEnabled(context, name, isChecked)
+                refreshRuleSummary(name)
             }
 
             // Block mode selection
@@ -128,6 +131,7 @@ class ContactListAdapter(
                 val mode = if (checkedId == R.id.rbModeQuota) BlockMode.QUOTA else BlockMode.SCHEDULE
                 BlockedContactsRepository.setContactBlockMode(context, name, mode)
                 applyModeVisibility(mode)
+                refreshRuleSummary(name)
             }
 
             // Hourly quota controls
@@ -142,6 +146,7 @@ class ContactListAdapter(
                     binding.tvQuotaMinutes.text = context.getString(R.string.quota_minutes_label, progress)
                     if (fromUser) {
                         BlockedContactsRepository.setContactQuotaMinutes(context, name, progress)
+                        refreshRuleSummary(name)
                     }
                 }
 
@@ -158,6 +163,7 @@ class ContactListAdapter(
             binding.switchContactSchedule.setOnCheckedChangeListener { _, isChecked ->
                 BlockedContactsRepository.setContactScheduleEnabled(context, name, isChecked)
                 binding.layoutContactSlots.visibility = if (isChecked) View.VISIBLE else View.GONE
+                refreshRuleSummary(name)
             }
 
             // Schedule groups RecyclerView
@@ -217,6 +223,28 @@ class ContactListAdapter(
             binding.layoutContactQuota.visibility = if (mode == BlockMode.QUOTA) View.VISIBLE else View.GONE
         }
 
+        private fun refreshRuleSummary(contact: String, scheduleGroups: List<ScheduleGroup>? = null) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            binding.tvRuleSummary.text = when {
+                !repository.isContactBlockingEnabled(context, contact) ->
+                    context.getString(R.string.rule_summary_disabled)
+                repository.getContactBlockMode(context, contact) == BlockMode.QUOTA ->
+                    context.getString(R.string.quota_minutes_label, repository.getContactQuotaMinutes(context, contact))
+                !repository.isContactScheduleEnabled(context, contact) ->
+                    context.getString(R.string.rule_summary_permanent)
+                else -> {
+                    val groups = scheduleGroups ?: repository.getContactScheduleGroups(context, contact)
+                    val summary = when {
+                        groups.isEmpty() -> R.string.rule_summary_permanent
+                        groups.all { it.days.isEmpty() } -> R.string.rule_summary_schedule_no_days
+                        else -> R.string.rule_summary_scheduled
+                    }
+                    context.getString(summary)
+                }
+            }
+        }
+
         /** Refreshes the "used this hour" and "used today" counters from stored usage. */
         private fun updateUsageCounters(contact: String) {
             val context = binding.root.context
@@ -258,9 +286,11 @@ class ContactListAdapter(
         }
 
         private fun refreshGroups(contact: String) {
+            if (boundContact != contact) return
             val context = binding.root.context
             val groups = BlockedContactsRepository.getContactScheduleGroups(context, contact)
             groupAdapter?.submit(groups)
+            refreshRuleSummary(contact, groups)
         }
     }
 
