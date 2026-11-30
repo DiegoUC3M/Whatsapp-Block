@@ -10,15 +10,15 @@ jobs:
   bundle:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: temurin
-      - uses: gradle/actions/wrapper-validation@v4
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/wrapper-validation@v5
+      - uses: gradle/actions/setup-gradle@v5
       - name: Set up Android SDK tools
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
@@ -45,7 +45,7 @@ jobs:
           PAUSA_CHATS_KEY_PASSWORD: ${{ secrets.PAUSA_CHATS_KEY_PASSWORD }}
         run: ./gradlew --no-daemon testDebugUnitTest lintRelease bundleRelease
       - name: Upload signed bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pausa-de-chats-play-bundle
           path: app/build/outputs/bundle/release/*.aab
