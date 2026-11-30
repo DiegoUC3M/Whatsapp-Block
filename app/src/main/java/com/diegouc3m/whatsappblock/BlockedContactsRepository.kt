@@ -138,6 +138,23 @@ object BlockedContactsRepository {
     private const val KEY_PREFIX_DAILY_USED_MS = "contact_daily_used_ms_"
     private const val KEY_PREFIX_DAILY_DAY_STAMP = "contact_daily_day_stamp_"
 
+    private val ruleKeyPrefixes = listOf(
+        KEY_PREFIX_SCHEDULE_ENABLED,
+        KEY_PREFIX_SCHEDULE_SLOTS,
+        KEY_PREFIX_SCHEDULE_GROUPS,
+        KEY_PREFIX_BLOCKING_ENABLED,
+        KEY_PREFIX_BLOCK_MODE,
+        KEY_PREFIX_QUOTA_MINUTES,
+        KEY_PREFIX_QUOTA_USED_MS,
+        KEY_PREFIX_QUOTA_HOUR_STAMP,
+        KEY_PREFIX_DAILY_USED_MS,
+        KEY_PREFIX_DAILY_DAY_STAMP
+    )
+
+    internal enum class RenameResult {
+        SUCCESS, EMPTY_NAME, NAME_TOO_LONG, DUPLICATE_NAME, RULE_NOT_FOUND
+    }
+
     private const val BLOCK_MODE_SCHEDULE = "schedule"
     private const val BLOCK_MODE_QUOTA = "quota"
 
@@ -168,24 +185,43 @@ object BlockedContactsRepository {
         return true
     }
 
+    internal fun renameContact(context: Context, oldName: String, newName: String): RenameResult {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return RenameResult.EMPTY_NAME
+        if (trimmed.length > MAX_CONTACT_NAME_LENGTH) return RenameResult.NAME_TOO_LONG
+        val contacts = getBlockedContacts(context)
+        if (oldName !in contacts) return RenameResult.RULE_NOT_FOUND
+        if (trimmed == oldName) return RenameResult.SUCCESS
+        if (contacts.any { it != oldName && it.equals(trimmed, ignoreCase = true) }) {
+            return RenameResult.DUPLICATE_NAME
+        }
+
+        val preferences = prefs(context)
+        val values = preferences.all
+        val editor = preferences.edit().putStringSet(KEY_CONTACTS, contacts - oldName + trimmed)
+        ruleKeyPrefixes.forEach { prefix ->
+            val oldKey = prefix + oldName
+            val newKey = prefix + trimmed
+            when (val value = values[oldKey]) {
+                is Boolean -> editor.putBoolean(newKey, value)
+                is String -> editor.putString(newKey, value)
+                is Int -> editor.putInt(newKey, value)
+                is Long -> editor.putLong(newKey, value)
+                else -> editor.remove(newKey)
+            }
+            editor.remove(oldKey)
+        }
+        editor.apply()
+        return RenameResult.SUCCESS
+    }
+
     fun removeContact(context: Context, name: String) {
         val current = getBlockedContacts(context).toMutableSet()
         current.remove(name)
         val editor = prefs(context).edit()
-        // Also remove per-contact schedule data
-        editor
             .putStringSet(KEY_CONTACTS, current)
-            .remove(KEY_PREFIX_SCHEDULE_ENABLED + name)
-            .remove(KEY_PREFIX_SCHEDULE_SLOTS + name)
-            .remove(KEY_PREFIX_SCHEDULE_GROUPS + name)
             .remove(KEY_PREFIX_AVATAR_HASHES + name)
-            .remove(KEY_PREFIX_BLOCKING_ENABLED + name)
-            .remove(KEY_PREFIX_BLOCK_MODE + name)
-            .remove(KEY_PREFIX_QUOTA_MINUTES + name)
-            .remove(KEY_PREFIX_QUOTA_USED_MS + name)
-            .remove(KEY_PREFIX_QUOTA_HOUR_STAMP + name)
-            .remove(KEY_PREFIX_DAILY_USED_MS + name)
-            .remove(KEY_PREFIX_DAILY_DAY_STAMP + name)
+        ruleKeyPrefixes.forEach { editor.remove(it + name) }
         editor.apply()
     }
 

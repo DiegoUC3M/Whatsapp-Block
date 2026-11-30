@@ -6,12 +6,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.diegouc3m.whatsappblock.BlockedContactsRepository.RenameResult
 import com.diegouc3m.whatsappblock.databinding.ActivityMainBinding
+import com.diegouc3m.whatsappblock.databinding.DialogRenameRuleBinding
 import com.diegouc3m.whatsappblock.ui.ContactListAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -50,10 +53,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = ContactListAdapter(::confirmDeleteContact)
+        adapter = ContactListAdapter(::confirmDeleteContact, ::showRenameContact)
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter
+    }
+
+    private fun showRenameContact(name: String) {
+        val input = DialogRenameRuleBinding.inflate(layoutInflater)
+        input.etRenameContact.setText(name)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.rename_rule_title)
+            .setView(input.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.btn_save_rule_name, null)
+            .show()
+        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        save.setOnClickListener {
+            val newName = input.etRenameContact.text?.toString().orEmpty()
+            val error = when (BlockedContactsRepository.renameContact(this, name, newName)) {
+                RenameResult.EMPTY_NAME -> R.string.error_empty_name
+                RenameResult.NAME_TOO_LONG -> R.string.error_rename_name_too_long
+                RenameResult.DUPLICATE_NAME -> R.string.error_duplicate_rule_name
+                RenameResult.SUCCESS, RenameResult.RULE_NOT_FOUND -> {
+                    dialog.dismiss()
+                    refreshContactList()
+                    return@setOnClickListener
+                }
+            }
+            input.root.error = getString(error)
+        }
+        input.etRenameContact.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { save.performClick(); true } else false
+        }
     }
 
     private fun confirmDeleteContact(name: String) {

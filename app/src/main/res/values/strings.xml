@@ -23,6 +23,10 @@
     <string name="delete_rule_title">¿Borrar la regla de bloqueo?</string>
     <string name="delete_rule_message">Se borrarán los ajustes y contadores de «%1$s» en Pausa de Chats. El chat de WhatsApp no se borrará.</string>
     <string name="btn_delete_rule">Borrar regla</string>
+    <string name="rename_rule_title">Cambiar el nombre del chat</string>
+    <string name="btn_save_rule_name">Guardar</string>
+    <string name="error_duplicate_rule_name">Ya existe una regla con ese nombre</string>
+    <string name="error_rename_name_too_long">El nombre no puede superar los 100 caracteres</string>
     <string name="toggle_schedule">Mostrar u ocultar ajustes del chat</string>
     <string name="blocking_enabled_title">Bloqueo de este chat</string>
     <string name="block_mode_schedule">Horario / permanente</string>

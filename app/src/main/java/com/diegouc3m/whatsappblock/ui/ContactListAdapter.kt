@@ -16,7 +16,8 @@ import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 
 class ContactListAdapter(
-    private val onDelete: (String) -> Unit
+    private val onDelete: (String) -> Unit,
+    private val onRename: (String) -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
     private companion object {
@@ -85,6 +86,7 @@ class ContactListAdapter(
             val name = item.name
             boundContact = name
             binding.tvContactName.text = name
+            binding.btnRename.setOnClickListener { onRename(name) }
             binding.btnDelete.setOnClickListener { onDelete(name) }
 
             // Expand/collapse
