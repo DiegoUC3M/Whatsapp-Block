@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.textfield.TextInputLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -84,6 +85,10 @@ class MainActivityRenameRuleTest {
                 assertTrue(dialog.isShowing)
                 val field = dialog.findViewById<TextInputLayout>(R.id.renameContactInput)!!
                 assertEquals(activity.getString(expectedError), field.error?.toString())
+                assertEquals(originalRules, prefs.all)
+
+                input(dialog).setText("Nombre nuevo")
+                assertNull(field.error)
                 assertEquals(originalRules, prefs.all)
             }
         }

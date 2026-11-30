@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.diegouc3m.whatsappblock.BlockedContactsRepository.RenameResult
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private fun showRenameContact(name: String) {
         val input = DialogRenameRuleBinding.inflate(layoutInflater)
         input.etRenameContact.setText(name)
+        input.etRenameContact.doOnTextChanged { _, _, _, _ -> input.root.error = null }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.rename_rule_title)
             .setView(input.root)
