@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.diegouc3m.whatsappblock.R
 import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
+import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 
