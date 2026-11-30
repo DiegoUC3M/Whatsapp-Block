@@ -211,6 +211,13 @@ object BlockedContactsRepository {
             }
             editor.remove(oldKey)
         }
+        val oldAvatarKey = KEY_PREFIX_AVATAR_HASHES + oldName
+        editor
+            .putStringSet(KEY_PREFIX_AVATAR_HASHES + trimmed, preferences.getStringSet(oldAvatarKey, null))
+            .remove(oldAvatarKey)
+        if (values[KEY_PENDING_AVATAR_ENROLLMENT_CONTACT] == oldName) {
+            editor.putString(KEY_PENDING_AVATAR_ENROLLMENT_CONTACT, trimmed)
+        }
         editor.apply()
         return RenameResult.SUCCESS
     }

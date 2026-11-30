@@ -103,6 +103,39 @@ class MainActivityRenameRuleTest {
         }
     }
 
+    @Test
+    fun renameMovesLegacyAvatarHashesAndMatchingPendingEnrollment() {
+        val newName = "Nombre nuevo"
+        val hashes = setOf("0123456789abcdef", "fedcba9876543210")
+        prefs.edit()
+            .putStringSet("contact_avatar_hashes_$name", hashes)
+            .putString("pending_avatar_enrollment_contact", name)
+            .apply()
+
+        assertEquals(
+            BlockedContactsRepository.RenameResult.SUCCESS,
+            repository.renameContact(context, name, "  $newName  ")
+        )
+
+        assertFalse(prefs.contains("contact_avatar_hashes_$name"))
+        assertEquals(hashes, prefs.getStringSet("contact_avatar_hashes_$newName", null))
+        assertEquals(newName, prefs.getString("pending_avatar_enrollment_contact", null))
+    }
+
+    @Test
+    fun renameLeavesPendingEnrollmentForAnotherRuleUnchanged() {
+        val otherName = "Vecino"
+        repository.addContact(context, otherName)
+        prefs.edit().putString("pending_avatar_enrollment_contact", otherName).apply()
+
+        assertEquals(
+            BlockedContactsRepository.RenameResult.SUCCESS,
+            repository.renameContact(context, name, "Nombre nuevo")
+        )
+
+        assertEquals(otherName, prefs.getString("pending_avatar_enrollment_contact", null))
+    }
+
     private fun openRenameDialog(activity: MainActivity): AlertDialog {
         val list = activity.findViewById<RecyclerView>(R.id.rvContacts)
         val size = View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY)
