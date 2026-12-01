@@ -18,7 +18,8 @@ import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 
 class ContactListAdapter(
     private val onDelete: (String) -> Unit,
-    private val onRename: (String) -> Unit
+    private val onRename: (String) -> Unit,
+    private val onDuplicate: (String) -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
     private companion object {
@@ -111,6 +112,8 @@ class ContactListAdapter(
                 stopUsageTicker()
                 return
             }
+
+            binding.btnDuplicateRule.setOnClickListener { onDuplicate(name) }
 
             // Blocking on/off toggle
             val blockingEnabled = BlockedContactsRepository.isContactBlockingEnabled(context, name)
