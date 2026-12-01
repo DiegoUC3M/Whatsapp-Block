@@ -150,6 +150,7 @@ class MainActivity : AppCompatActivity() {
                     ConsentStore.revoke(this)
                     BlockedContactsRepository.clearAll(this)
                     binding.etContactName.text?.clear()
+                    binding.etRuleSearch.text?.clear()
                     refreshContactList()
                     refreshServiceStatus()
                     Snackbar.make(binding.root, R.string.data_deleted, Snackbar.LENGTH_LONG).show()
@@ -159,6 +160,7 @@ class MainActivity : AppCompatActivity() {
         binding.etContactName.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) { addContact(); true } else false
         }
+        binding.etRuleSearch.doOnTextChanged { _, _, _, _ -> refreshContactList() }
     }
 
     private fun showConsentDisclosure() {
@@ -195,9 +197,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshContactList() {
-        val contacts = BlockedContactsRepository.getBlockedContacts(this)
+        val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty()
+        val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
+        val contacts = savedContacts
+            .filter { it.contains(query, ignoreCase = true) }
             .map { ContactListAdapter.ContactItem(name = it) }
         adapter.submitSortedList(contacts)
+        binding.tvEmpty.setText(if (savedContacts.isEmpty()) R.string.no_contacts else R.string.no_matching_rules)
         binding.tvEmpty.visibility = if (contacts.isEmpty()) View.VISIBLE else View.GONE
         binding.rvContacts.visibility = if (contacts.isEmpty()) View.GONE else View.VISIBLE
     }
