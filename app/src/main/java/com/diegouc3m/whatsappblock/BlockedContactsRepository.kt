@@ -138,13 +138,16 @@ object BlockedContactsRepository {
     private const val KEY_PREFIX_DAILY_USED_MS = "contact_daily_used_ms_"
     private const val KEY_PREFIX_DAILY_DAY_STAMP = "contact_daily_day_stamp_"
 
-    private val ruleKeyPrefixes = listOf(
+    private val ruleSettingKeyPrefixes = listOf(
         KEY_PREFIX_SCHEDULE_ENABLED,
         KEY_PREFIX_SCHEDULE_SLOTS,
         KEY_PREFIX_SCHEDULE_GROUPS,
         KEY_PREFIX_BLOCKING_ENABLED,
         KEY_PREFIX_BLOCK_MODE,
-        KEY_PREFIX_QUOTA_MINUTES,
+        KEY_PREFIX_QUOTA_MINUTES
+    )
+
+    private val ruleKeyPrefixes = ruleSettingKeyPrefixes + listOf(
         KEY_PREFIX_QUOTA_USED_MS,
         KEY_PREFIX_QUOTA_HOUR_STAMP,
         KEY_PREFIX_DAILY_USED_MS,
@@ -152,6 +155,10 @@ object BlockedContactsRepository {
     )
 
     internal enum class RenameResult {
+        SUCCESS, EMPTY_NAME, NAME_TOO_LONG, DUPLICATE_NAME, RULE_NOT_FOUND
+    }
+
+    internal enum class DuplicateResult {
         SUCCESS, EMPTY_NAME, NAME_TOO_LONG, DUPLICATE_NAME, RULE_NOT_FOUND
     }
 
@@ -201,14 +208,7 @@ object BlockedContactsRepository {
         val editor = preferences.edit().putStringSet(KEY_CONTACTS, contacts - oldName + trimmed)
         ruleKeyPrefixes.forEach { prefix ->
             val oldKey = prefix + oldName
-            val newKey = prefix + trimmed
-            when (val value = values[oldKey]) {
-                is Boolean -> editor.putBoolean(newKey, value)
-                is String -> editor.putString(newKey, value)
-                is Int -> editor.putInt(newKey, value)
-                is Long -> editor.putLong(newKey, value)
-                else -> editor.remove(newKey)
-            }
+            editor.writeRuleValue(prefix + trimmed, values[oldKey])
             editor.remove(oldKey)
         }
         val oldAvatarKey = KEY_PREFIX_AVATAR_HASHES + oldName
@@ -220,6 +220,34 @@ object BlockedContactsRepository {
         }
         editor.apply()
         return RenameResult.SUCCESS
+    }
+
+    internal fun duplicateContact(context: Context, sourceName: String, newName: String): DuplicateResult {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return DuplicateResult.EMPTY_NAME
+        if (trimmed.length > MAX_CONTACT_NAME_LENGTH) return DuplicateResult.NAME_TOO_LONG
+        val contacts = getBlockedContacts(context)
+        if (sourceName !in contacts) return DuplicateResult.RULE_NOT_FOUND
+        if (contacts.any { it.equals(trimmed, ignoreCase = true) }) return DuplicateResult.DUPLICATE_NAME
+
+        val preferences = prefs(context)
+        val values = preferences.all
+        val editor = preferences.edit().putStringSet(KEY_CONTACTS, contacts + trimmed)
+        ruleSettingKeyPrefixes.forEach { prefix ->
+            editor.writeRuleValue(prefix + trimmed, values[prefix + sourceName])
+        }
+        editor.apply()
+        return DuplicateResult.SUCCESS
+    }
+
+    private fun SharedPreferences.Editor.writeRuleValue(key: String, value: Any?) {
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is String -> putString(key, value)
+            is Int -> putInt(key, value)
+            is Long -> putLong(key, value)
+            else -> remove(key)
+        }
     }
 
     fun removeContact(context: Context, name: String) {

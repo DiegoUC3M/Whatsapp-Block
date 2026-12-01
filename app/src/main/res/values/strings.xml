@@ -25,6 +25,8 @@
     <string name="btn_delete_rule">Borrar regla</string>
     <string name="rename_rule_title">Cambiar el nombre del chat</string>
     <string name="btn_save_rule_name">Guardar</string>
+    <string name="duplicate_rule_title">Copiar la regla a otro chat</string>
+    <string name="btn_duplicate_rule">Copiar regla</string>
     <string name="error_duplicate_rule_name">Ya existe una regla con ese nombre</string>
     <string name="error_rename_name_too_long">El nombre no puede superar los 100 caracteres</string>
     <string name="toggle_schedule">Mostrar u ocultar ajustes del chat</string>

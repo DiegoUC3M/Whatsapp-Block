@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -13,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.diegouc3m.whatsappblock.BlockedContactsRepository.DuplicateResult
 import com.diegouc3m.whatsappblock.BlockedContactsRepository.RenameResult
 import com.diegouc3m.whatsappblock.databinding.ActivityMainBinding
 import com.diegouc3m.whatsappblock.databinding.DialogRenameRuleBinding
@@ -54,36 +56,58 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = ContactListAdapter(::confirmDeleteContact, ::showRenameContact)
+        adapter = ContactListAdapter(::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact)
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter
     }
 
     private fun showRenameContact(name: String) {
-        val input = DialogRenameRuleBinding.inflate(layoutInflater)
-        input.etRenameContact.setText(name)
-        input.etRenameContact.doOnTextChanged { _, _, _, _ -> input.root.error = null }
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.rename_rule_title)
-            .setView(input.root)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.btn_save_rule_name, null)
-            .show()
-        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        save.setOnClickListener {
-            val newName = input.etRenameContact.text?.toString().orEmpty()
-            val error = when (BlockedContactsRepository.renameContact(this, name, newName)) {
+        showRuleNameDialog(R.string.rename_rule_title, R.string.btn_save_rule_name, initialName = name) { newName ->
+            when (BlockedContactsRepository.renameContact(this, name, newName)) {
                 RenameResult.EMPTY_NAME -> R.string.error_empty_name
                 RenameResult.NAME_TOO_LONG -> R.string.error_rename_name_too_long
                 RenameResult.DUPLICATE_NAME -> R.string.error_duplicate_rule_name
-                RenameResult.SUCCESS, RenameResult.RULE_NOT_FOUND -> {
-                    dialog.dismiss()
-                    refreshContactList()
-                    return@setOnClickListener
-                }
+                RenameResult.SUCCESS, RenameResult.RULE_NOT_FOUND -> null
             }
-            input.root.error = getString(error)
+        }
+    }
+
+    private fun showDuplicateContact(name: String) {
+        showRuleNameDialog(R.string.duplicate_rule_title, R.string.btn_duplicate_rule) { newName ->
+            when (BlockedContactsRepository.duplicateContact(this, name, newName)) {
+                DuplicateResult.EMPTY_NAME -> R.string.error_empty_name
+                DuplicateResult.NAME_TOO_LONG -> R.string.error_rename_name_too_long
+                DuplicateResult.DUPLICATE_NAME -> R.string.error_duplicate_rule_name
+                DuplicateResult.SUCCESS, DuplicateResult.RULE_NOT_FOUND -> null
+            }
+        }
+    }
+
+    private fun showRuleNameDialog(
+        @StringRes title: Int,
+        @StringRes positiveLabel: Int,
+        initialName: String? = null,
+        saveRule: (String) -> Int?
+    ) {
+        val input = DialogRenameRuleBinding.inflate(layoutInflater)
+        input.etRenameContact.setText(initialName)
+        input.etRenameContact.doOnTextChanged { _, _, _, _ -> input.root.error = null }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(input.root)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(positiveLabel, null)
+            .show()
+        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        save.setOnClickListener {
+            val error = saveRule(input.etRenameContact.text?.toString().orEmpty())
+            if (error == null) {
+                dialog.dismiss()
+                refreshContactList()
+            } else {
+                input.root.error = getString(error)
+            }
         }
         input.etRenameContact.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) { save.performClick(); true } else false
