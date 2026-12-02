@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.diegouc3m.whatsappblock.BlockedContactsRepository.AddResult
 import com.diegouc3m.whatsappblock.BlockedContactsRepository.DuplicateResult
 import com.diegouc3m.whatsappblock.BlockedContactsRepository.RenameResult
 import com.diegouc3m.whatsappblock.databinding.ActivityMainBinding
@@ -157,6 +158,7 @@ class MainActivity : AppCompatActivity() {
                 }.show()
         }
         binding.btnAdd.setOnClickListener { addContact() }
+        binding.etContactName.doOnTextChanged { _, _, _, _ -> binding.contactNameInput.error = null }
         binding.etContactName.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) { addContact(); true } else false
         }
@@ -183,17 +185,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun addContact() {
-        val name = binding.etContactName.text?.toString()?.trim().orEmpty()
-        if (name.isEmpty()) {
-            Snackbar.make(binding.root, R.string.error_empty_name, Snackbar.LENGTH_SHORT).show()
-            return
+        val name = binding.etContactName.text?.toString().orEmpty()
+        when (BlockedContactsRepository.addContactWithResult(this, name)) {
+            AddResult.EMPTY_NAME -> binding.contactNameInput.error = getString(R.string.error_empty_name)
+            AddResult.NAME_TOO_LONG -> binding.contactNameInput.error = getString(R.string.error_rename_name_too_long)
+            AddResult.DUPLICATE_NAME -> binding.contactNameInput.error = getString(R.string.error_duplicate_rule_name)
+            AddResult.SUCCESS -> {
+                binding.etContactName.text?.clear()
+                refreshContactList()
+            }
         }
-        if (!BlockedContactsRepository.addContact(this, name)) {
-            Snackbar.make(binding.root, R.string.error_name_too_long, Snackbar.LENGTH_SHORT).show()
-            return
-        }
-        binding.etContactName.text?.clear()
-        refreshContactList()
     }
 
     private fun refreshContactList() {
