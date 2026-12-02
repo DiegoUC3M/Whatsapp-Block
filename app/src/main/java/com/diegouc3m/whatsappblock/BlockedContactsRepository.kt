@@ -154,6 +154,10 @@ object BlockedContactsRepository {
         KEY_PREFIX_DAILY_DAY_STAMP
     )
 
+    internal enum class AddResult {
+        SUCCESS, EMPTY_NAME, NAME_TOO_LONG, DUPLICATE_NAME
+    }
+
     internal enum class RenameResult {
         SUCCESS, EMPTY_NAME, NAME_TOO_LONG, DUPLICATE_NAME, RULE_NOT_FOUND
     }
@@ -182,14 +186,17 @@ object BlockedContactsRepository {
         return prefs(context).getStringSet(KEY_CONTACTS, emptySet()) ?: emptySet()
     }
 
-    fun addContact(context: Context, name: String): Boolean {
+    fun addContact(context: Context, name: String): Boolean =
+        addContactWithResult(context, name) == AddResult.SUCCESS
+
+    internal fun addContactWithResult(context: Context, name: String): AddResult {
         val trimmed = name.trim()
-        if (trimmed.isEmpty() || trimmed.length > MAX_CONTACT_NAME_LENGTH) return false
-        val current = getBlockedContacts(context).toMutableSet()
-        if (current.any { it.equals(trimmed, ignoreCase = true) }) return false
-        current.add(trimmed)
-        prefs(context).edit().putStringSet(KEY_CONTACTS, current).apply()
-        return true
+        if (trimmed.isEmpty()) return AddResult.EMPTY_NAME
+        if (trimmed.length > MAX_CONTACT_NAME_LENGTH) return AddResult.NAME_TOO_LONG
+        val current = getBlockedContacts(context)
+        if (current.any { it.equals(trimmed, ignoreCase = true) }) return AddResult.DUPLICATE_NAME
+        prefs(context).edit().putStringSet(KEY_CONTACTS, current + trimmed).apply()
+        return AddResult.SUCCESS
     }
 
     internal fun renameContact(context: Context, oldName: String, newName: String): RenameResult {

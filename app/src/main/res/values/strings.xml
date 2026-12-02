@@ -1,4 +1,6 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:locale="es"
+    tools:ignore="MissingTranslation">
     <string name="app_name">Pausa de Chats</string>
     <string name="accessibility_service_label">Pausa de Chats</string>
     <string name="accessibility_service_description">Con tu autorización, identifica el nombre del chat abierto en WhatsApp o WhatsApp Business y usa la acción Atrás cuando se cumple el horario o la cuota que has elegido. No lee mensajes ni realiza capturas. Puedes pausar o revocar el acceso desde Pausa de Chats.</string>
@@ -20,7 +22,8 @@
     <string name="no_contacts">Añade un nombre para configurar su bloqueo.</string>
     <string name="no_matching_rules">No hay reglas que coincidan con la búsqueda.</string>
     <string name="error_empty_name">Escribe el nombre mostrado del chat</string>
-    <string name="error_name_too_long">Nombre repetido o no válido (máximo 100 caracteres)</string>
+    <string name="error_duplicate_rule_name">Ya existe una regla con ese nombre</string>
+    <string name="error_rename_name_too_long">El nombre no puede superar los 100 caracteres</string>
     <string name="delete_contact">Borrar este chat y sus ajustes</string>
     <string name="delete_rule_title">¿Borrar la regla de bloqueo?</string>
     <string name="delete_rule_message">Se borrarán los ajustes y contadores de «%1$s» en Pausa de Chats. El chat de WhatsApp no se borrará.</string>
@@ -29,8 +32,6 @@
     <string name="btn_save_rule_name">Guardar</string>
     <string name="duplicate_rule_title">Copiar la regla a otro chat</string>
     <string name="btn_duplicate_rule">Copiar regla</string>
-    <string name="error_duplicate_rule_name">Ya existe una regla con ese nombre</string>
-    <string name="error_rename_name_too_long">El nombre no puede superar los 100 caracteres</string>
     <string name="toggle_schedule">Mostrar u ocultar ajustes del chat</string>
     <string name="blocking_enabled_title">Bloqueo de este chat</string>
     <string name="rule_summary_disabled">Regla desactivada</string>

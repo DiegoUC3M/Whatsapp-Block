@@ -1,0 +1,5 @@
+<resources>
+    <string name="error_empty_name">Enter the displayed chat name</string>
+    <string name="error_duplicate_rule_name">A rule with that name already exists</string>
+    <string name="error_rename_name_too_long">The name cannot exceed 100 characters</string>
+</resources>
