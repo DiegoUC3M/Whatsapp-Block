@@ -1,6 +1,5 @@
 package com.diegouc3m.whatsappblock.ui
 
-import android.app.TimePickerDialog
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,7 +13,9 @@ import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
 import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.TimeSlot
+import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ContactListAdapter(
     private val onDelete: (String) -> Unit,
@@ -184,23 +185,8 @@ class ContactListAdapter(
                     )
                     refreshGroups(name)
                 },
-                onEditSlotStart = { groupIndex, slotIndex, slot ->
-                    TimePickerDialog(context, { _, hour, minute ->
-                        BlockedContactsRepository.updateContactScheduleGroupSlot(
-                            context, name, groupIndex, slotIndex,
-                            slot.copy(startHour = hour, startMinute = minute)
-                        )
-                        refreshGroups(name)
-                    }, slot.startHour, slot.startMinute, true).show()
-                },
-                onEditSlotEnd = { groupIndex, slotIndex, slot ->
-                    TimePickerDialog(context, { _, hour, minute ->
-                        BlockedContactsRepository.updateContactScheduleGroupSlot(
-                            context, name, groupIndex, slotIndex,
-                            slot.copy(endHour = hour, endMinute = minute)
-                        )
-                        refreshGroups(name)
-                    }, slot.endHour, slot.endMinute, true).show()
+                onEditSlot = { groupIndex, slotIndex, slot ->
+                    editScheduleSlot(name, groupIndex, slotIndex, slot)
                 },
                 onDeleteSlot = { groupIndex, slotIndex ->
                     BlockedContactsRepository.removeContactScheduleGroupSlot(context, name, groupIndex, slotIndex)
@@ -219,6 +205,34 @@ class ContactListAdapter(
                 BlockedContactsRepository.addContactScheduleGroup(context, name)
                 refreshGroups(name)
             }
+        }
+
+        private fun editScheduleSlot(contact: String, groupIndex: Int, slotIndex: Int, slot: TimeSlot) {
+            val context = binding.root.context
+            val dialog = MaterialAlertDialogBuilder(context)
+            val editor = DialogEditScheduleSlotBinding.inflate(LayoutInflater.from(dialog.context))
+            val start = editor.slotStartTime
+            val end = editor.slotEndTime
+            start.setIs24HourView(true)
+            start.hour = slot.startHour
+            start.minute = slot.startMinute
+            end.setIs24HourView(true)
+            end.hour = slot.endHour
+            end.minute = slot.endMinute
+
+            dialog.setTitle(R.string.edit_slot_title)
+                .setView(editor.root)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save_slot) { _, _ ->
+                    start.clearFocus()
+                    end.clearFocus()
+                    BlockedContactsRepository.updateContactScheduleGroupSlot(
+                        context, contact, groupIndex, slotIndex,
+                        TimeSlot(start.hour, start.minute, end.hour, end.minute)
+                    )
+                    refreshGroups(contact)
+                }
+                .show()
         }
 
         private fun applyModeVisibility(mode: BlockMode) {

@@ -8,27 +8,10 @@
     android:paddingBottom="4dp">
 
     <Button
-        android:id="@+id/btnSlotStart"
+        android:id="@+id/btnEditSlot"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="00:00"
-        android:textSize="13sp"
-        style="?attr/materialButtonOutlinedStyle" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text=" — "
-        android:layout_marginStart="4dp"
-        android:layout_marginEnd="4dp" />
-
-    <Button
-        android:id="@+id/btnSlotEnd"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="23:59"
         android:textSize="13sp"
         style="?attr/materialButtonOutlinedStyle" />
 

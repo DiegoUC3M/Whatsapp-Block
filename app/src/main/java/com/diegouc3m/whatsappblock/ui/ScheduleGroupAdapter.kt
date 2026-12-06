@@ -17,8 +17,7 @@ import com.google.android.material.chip.Chip
 class ScheduleGroupAdapter(
     private val onToggleDay: (groupIndex: Int, day: Int, enabled: Boolean) -> Unit,
     private val onAddSlot: (groupIndex: Int) -> Unit,
-    private val onEditSlotStart: (groupIndex: Int, slotIndex: Int, slot: TimeSlot) -> Unit,
-    private val onEditSlotEnd: (groupIndex: Int, slotIndex: Int, slot: TimeSlot) -> Unit,
+    private val onEditSlot: (groupIndex: Int, slotIndex: Int, slot: TimeSlot) -> Unit,
     private val onDeleteSlot: (groupIndex: Int, slotIndex: Int) -> Unit,
     private val onDeleteGroup: (groupIndex: Int) -> Unit
 ) : RecyclerView.Adapter<ScheduleGroupAdapter.ViewHolder>() {
@@ -57,15 +56,11 @@ class ScheduleGroupAdapter(
         )
 
         private val slotAdapter = ScheduleSlotAdapter(
-            onEditStart = { slotIndex, slot ->
+            onEdit = { slotIndex, slot ->
                 val gp = bindingAdapterPosition
-                if (gp != RecyclerView.NO_POSITION) onEditSlotStart(gp, slotIndex, slot)
+                if (gp != RecyclerView.NO_POSITION) onEditSlot(gp, slotIndex, slot)
             },
-            onEditEnd = { slotIndex, slot ->
-                val gp = bindingAdapterPosition
-                if (gp != RecyclerView.NO_POSITION) onEditSlotEnd(gp, slotIndex, slot)
-            },
-            onDelete = { slotIndex, _ ->
+            onDelete = { slotIndex ->
                 val gp = bindingAdapterPosition
                 if (gp != RecyclerView.NO_POSITION) onDeleteSlot(gp, slotIndex)
             }
