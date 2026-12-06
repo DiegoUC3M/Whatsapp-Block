@@ -43,6 +43,12 @@
     <string name="daily_used_label">Usados hoy: %1$d min %2$02d s</string>
     <string name="schedule_title">Usar un horario</string>
     <string name="btn_add_slot">Añadir franja horaria</string>
+    <string name="edit_slot_title">Editar franja horaria</string>
+    <string name="edit_slot_description">Editar franja horaria: %1$s</string>
+    <string name="slot_time_range">%1$02d:%2$02d – %3$02d:%4$02d</string>
+    <string name="slot_start_time">Hora de inicio</string>
+    <string name="slot_end_time">Hora de fin</string>
+    <string name="save_slot">Guardar</string>
     <string name="delete_slot">Borrar franja horaria</string>
     <string name="btn_add_group">Añadir grupo de días</string>
     <string name="delete_group">Borrar grupo de días</string>

@@ -5,13 +5,13 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.diegouc3m.whatsappblock.R
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.ItemScheduleSlotBinding
 
 class ScheduleSlotAdapter(
-    private val onEditStart: (Int, TimeSlot) -> Unit,
-    private val onEditEnd: (Int, TimeSlot) -> Unit,
-    private val onDelete: (Int, TimeSlot) -> Unit
+    private val onEdit: (Int, TimeSlot) -> Unit,
+    private val onDelete: (Int) -> Unit
 ) : ListAdapter<TimeSlot, ScheduleSlotAdapter.ViewHolder>(SlotDiffCallback()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -29,29 +29,27 @@ class ScheduleSlotAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         init {
-            binding.btnSlotStart.setOnClickListener {
+            binding.btnEditSlot.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) {
-                    onEditStart(pos, getItem(pos))
-                }
-            }
-            binding.btnSlotEnd.setOnClickListener {
-                val pos = bindingAdapterPosition
-                if (pos != RecyclerView.NO_POSITION) {
-                    onEditEnd(pos, getItem(pos))
+                    onEdit(pos, getItem(pos))
                 }
             }
             binding.btnDeleteSlot.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) {
-                    onDelete(pos, getItem(pos))
+                    onDelete(pos)
                 }
             }
         }
 
         fun bind(slot: TimeSlot) {
-            binding.btnSlotStart.text = String.format("%02d:%02d", slot.startHour, slot.startMinute)
-            binding.btnSlotEnd.text = String.format("%02d:%02d", slot.endHour, slot.endMinute)
+            val context = binding.root.context
+            val range = context.getString(
+                R.string.slot_time_range, slot.startHour, slot.startMinute, slot.endHour, slot.endMinute
+            )
+            binding.btnEditSlot.text = range
+            binding.btnEditSlot.contentDescription = context.getString(R.string.edit_slot_description, range)
         }
     }
 
