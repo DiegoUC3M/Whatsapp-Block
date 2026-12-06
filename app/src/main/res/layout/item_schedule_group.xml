@@ -88,6 +88,13 @@
             android:text="@string/day_sun" />
     </com.google.android.material.chip.ChipGroup>
 
+    <TextView
+        android:id="@+id/tvGroupAllDay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/group_all_day"
+        android:visibility="gone" />
+
     <!-- Time slots for this group -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvGroupSlots"

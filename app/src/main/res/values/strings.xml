@@ -50,9 +50,14 @@
     <string name="slot_end_time">Hora de fin</string>
     <string name="save_slot">Guardar</string>
     <string name="delete_slot">Borrar franja horaria</string>
+    <string name="delete_slot_title">¿Borrar la última franja horaria?</string>
+    <string name="delete_last_slot_message">Sin franjas horarias, el chat se bloqueará todo el día en los días seleccionados de este grupo.</string>
     <string name="btn_add_group">Añadir grupo de días</string>
     <string name="delete_group">Borrar grupo de días</string>
+    <string name="delete_group_title">¿Borrar el último grupo de días?</string>
+    <string name="delete_last_group_message">Sin grupos de días, el bloqueo de este chat será permanente.</string>
     <string name="group_days_label">Días</string>
+    <string name="group_all_day">Bloqueo todo el día</string>
     <string name="day_mon">Lun</string>
     <string name="day_tue">Mar</string>
     <string name="day_wed">Mié</string>

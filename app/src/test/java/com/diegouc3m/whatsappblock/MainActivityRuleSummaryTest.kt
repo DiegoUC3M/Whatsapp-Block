@@ -1,10 +1,12 @@
 package com.diegouc3m.whatsappblock
 
 import android.content.Context
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -14,8 +16,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -77,6 +81,9 @@ class MainActivityRuleSummaryTest {
             assertEquals(context.getString(R.string.rule_summary_scheduled), summary(row))
             layoutContacts(activity)
             row.findViewById<View>(R.id.btnDeleteGroup).performClick()
+            val confirm = ShadowDialog.getLatestDialog() as AlertDialog
+            confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
             assertEquals(context.getString(R.string.rule_summary_permanent), summary(row))
 
             row.findViewById<View>(R.id.rbModeQuota).performClick()

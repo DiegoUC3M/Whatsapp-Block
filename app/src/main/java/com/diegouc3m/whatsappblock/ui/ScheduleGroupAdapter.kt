@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock.ui
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.diegouc3m.whatsappblock.ScheduleGroup
@@ -97,6 +98,7 @@ class ScheduleGroupAdapter(
                 }
             }
 
+            binding.tvGroupAllDay.isVisible = group.days.isNotEmpty() && group.slots.isEmpty()
             slotAdapter.submitList(group.slots.toList())
         }
     }

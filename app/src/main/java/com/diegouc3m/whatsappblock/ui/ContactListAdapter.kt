@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
+import androidx.annotation.StringRes
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -188,14 +189,8 @@ class ContactListAdapter(
                 onEditSlot = { groupIndex, slotIndex, slot ->
                     editScheduleSlot(name, groupIndex, slotIndex, slot)
                 },
-                onDeleteSlot = { groupIndex, slotIndex ->
-                    BlockedContactsRepository.removeContactScheduleGroupSlot(context, name, groupIndex, slotIndex)
-                    refreshGroups(name)
-                },
-                onDeleteGroup = { groupIndex ->
-                    BlockedContactsRepository.removeContactScheduleGroup(context, name, groupIndex)
-                    refreshGroups(name)
-                }
+                onDeleteSlot = { groupIndex, slotIndex -> deleteScheduleSlot(name, groupIndex, slotIndex) },
+                onDeleteGroup = { groupIndex -> deleteScheduleGroup(name, groupIndex) }
             )
             groupAdapter = adapter
             binding.rvContactGroups.adapter = adapter
@@ -232,6 +227,51 @@ class ContactListAdapter(
                     )
                     refreshGroups(contact)
                 }
+                .show()
+        }
+
+        private fun deleteScheduleSlot(contact: String, groupIndex: Int, slotIndex: Int) {
+            val context = binding.root.context
+            val group = BlockedContactsRepository.getContactScheduleGroups(context, contact)
+                .getOrNull(groupIndex) ?: return
+            val delete = {
+                BlockedContactsRepository.removeContactScheduleGroupSlot(context, contact, groupIndex, slotIndex)
+                refreshGroups(contact)
+            }
+            if (group.slots.size == 1 && group.days.isNotEmpty()) {
+                confirmScheduleDeletion(R.string.delete_slot_title, R.string.delete_last_slot_message,
+                    R.string.delete_slot, delete)
+            } else {
+                delete()
+            }
+        }
+
+        private fun deleteScheduleGroup(contact: String, groupIndex: Int) {
+            val context = binding.root.context
+            val groups = BlockedContactsRepository.getContactScheduleGroups(context, contact)
+            val delete = {
+                BlockedContactsRepository.removeContactScheduleGroup(context, contact, groupIndex)
+                refreshGroups(contact)
+            }
+            if (groups.size == 1) {
+                confirmScheduleDeletion(R.string.delete_group_title, R.string.delete_last_group_message,
+                    R.string.delete_group, delete)
+            } else {
+                delete()
+            }
+        }
+
+        private fun confirmScheduleDeletion(
+            @StringRes title: Int,
+            @StringRes message: Int,
+            @StringRes positiveLabel: Int,
+            delete: () -> Unit
+        ) {
+            MaterialAlertDialogBuilder(binding.root.context)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(positiveLabel) { _, _ -> delete() }
                 .show()
         }
 
