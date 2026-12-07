@@ -80,6 +80,53 @@ class MainActivityScheduleSlotTest {
         }
     }
 
+    @Test
+    fun cancelAddingSlotLeavesGroupWithoutSlots() {
+        val allDayGroup = originalGroup.copy(slots = emptyList())
+        repository.setContactScheduleGroups(context, name, listOf(allDayGroup))
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            dialog.findViewById<TimePicker>(R.id.slotStartTime)!!.hour = 9
+            dialog.findViewById<TimePicker>(R.id.slotEndTime)!!.hour = 17
+            assertEquals(listOf(allDayGroup), repository.getContactScheduleGroups(context, name))
+
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(dialog.isShowing)
+            assertEquals(listOf(allDayGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun saveAddingSlotAppendsOneOvernightInterval() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            dialog.findViewById<TimePicker>(R.id.slotStartTime)!!.apply {
+                hour = 22
+                minute = 45
+            }
+            dialog.findViewById<TimePicker>(R.id.slotEndTime)!!.apply {
+                hour = 6
+                minute = 10
+            }
+            assertEquals(listOf(originalGroup), repository.getContactScheduleGroups(context, name))
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(dialog.isShowing)
+            val expectedGroup = originalGroup.copy(slots = originalGroup.slots + TimeSlot(22, 45, 6, 10))
+            assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    private fun openAddPicker(activity: MainActivity): AlertDialog {
+        val list = layoutContacts(activity)
+        list.findViewById<View>(R.id.btnExpandSchedule).performClick()
+        layoutContacts(activity).findViewById<View>(R.id.btnAddGroupSlot).performClick()
+        return ShadowDialog.getLatestDialog() as AlertDialog
+    }
+
     private fun openEditor(activity: MainActivity): AlertDialog {
         val list = layoutContacts(activity)
         list.findViewById<View>(R.id.btnExpandSchedule).performClick()
