@@ -17,6 +17,7 @@ import com.google.android.material.chip.Chip
  */
 class ScheduleGroupAdapter(
     private val onToggleDay: (groupIndex: Int, day: Int, enabled: Boolean) -> Unit,
+    private val onAddDays: (groupIndex: Int, days: IntRange) -> Unit,
     private val onAddSlot: (groupIndex: Int) -> Unit,
     private val onEditSlot: (groupIndex: Int, slotIndex: Int, slot: TimeSlot) -> Unit,
     private val onDeleteSlot: (groupIndex: Int, slotIndex: Int) -> Unit,
@@ -56,6 +57,11 @@ class ScheduleGroupAdapter(
             binding.chipDay6
         )
 
+        private val dayShortcuts = listOf(
+            binding.chipAddWeekdays to (0..4),
+            binding.chipAddWeekend to (5..6)
+        )
+
         private val slotAdapter = ScheduleSlotAdapter(
             onEdit = { slotIndex, slot ->
                 val gp = bindingAdapterPosition
@@ -70,6 +76,13 @@ class ScheduleGroupAdapter(
         init {
             binding.rvGroupSlots.layoutManager = LinearLayoutManager(binding.root.context)
             binding.rvGroupSlots.adapter = slotAdapter
+
+            dayShortcuts.forEach { (chip, days) ->
+                chip.setOnClickListener {
+                    val gp = bindingAdapterPosition
+                    if (gp != RecyclerView.NO_POSITION) onAddDays(gp, days)
+                }
+            }
 
             binding.btnAddGroupSlot.setOnClickListener {
                 val gp = bindingAdapterPosition
@@ -96,6 +109,10 @@ class ScheduleGroupAdapter(
                     val gp = bindingAdapterPosition
                     if (gp != RecyclerView.NO_POSITION) onToggleDay(gp, day, isChecked)
                 }
+            }
+
+            dayShortcuts.forEach { (chip, days) ->
+                chip.isEnabled = days.any { it !in group.days && it !in daysUsedByOthers }
             }
 
             binding.tvGroupAllDay.isVisible = group.days.isNotEmpty() && group.slots.isEmpty()

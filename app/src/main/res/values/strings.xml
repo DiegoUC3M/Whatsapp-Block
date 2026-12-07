@@ -57,6 +57,8 @@
     <string name="delete_group_title">¿Borrar el último grupo de días?</string>
     <string name="delete_last_group_message">Sin grupos de días, el bloqueo de este chat será permanente.</string>
     <string name="group_days_label">Días</string>
+    <string name="add_weekdays">Añadir lunes a viernes</string>
+    <string name="add_weekend">Añadir fin de semana</string>
     <string name="group_all_day">Bloqueo todo el día</string>
     <string name="day_mon">Lun</string>
     <string name="day_tue">Mar</string>
