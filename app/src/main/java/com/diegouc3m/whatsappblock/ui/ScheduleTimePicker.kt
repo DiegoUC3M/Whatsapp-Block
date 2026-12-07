@@ -25,6 +25,7 @@ internal class ScheduleTimePicker(context: Context, attrs: AttributeSet) : Linea
 
     init {
         orientation = HORIZONTAL
+        layoutDirection = View.LAYOUT_DIRECTION_LTR
         gravity = Gravity.CENTER_VERTICAL
         isBaselineAligned = false
         addView(hours, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))

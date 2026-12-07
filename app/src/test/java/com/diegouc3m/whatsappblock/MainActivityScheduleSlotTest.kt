@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.NumberPicker
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.descendants
 import androidx.recyclerview.widget.RecyclerView
@@ -164,6 +165,24 @@ class MainActivityScheduleSlotTest {
             assertTrue(isFocused)
             setText("00")
             assertEquals("00", text.toString())
+        }
+    }
+
+    @Test
+    fun hourWheelStaysBeforeMinuteWheelInRtlDialog() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            val picker = dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!
+            val parent = picker.parent as View
+            parent.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            picker.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            picker.layout(0, 0, picker.measuredWidth, picker.measuredHeight)
+
+            val wheels = picker.descendants.filterIsInstance<NumberPicker>().toList()
+            val hourWheel = wheels.single { it.maxValue == 23 }
+            val minuteWheel = wheels.single { it.maxValue == 59 }
+            assertEquals(View.LAYOUT_DIRECTION_RTL, parent.layoutDirection)
+            assertTrue("Hours must be left of minutes", hourWheel.left < minuteWheel.left)
         }
     }
 
