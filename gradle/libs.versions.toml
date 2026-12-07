@@ -8,6 +8,7 @@ recyclerview = "1.4.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
+bouncyCastle = "1.85"
 
 [libraries]
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -18,6 +19,16 @@ androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview"
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
+build-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle" }
+build-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle" }
+build-commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.18.0" }
+build-guava = { module = "com.google.guava:guava", version = "33.7.2-jre" }
+build-httpclient = { module = "org.apache.httpcomponents:httpclient", version = "4.5.14" }
+build-jdom = { module = "org.jdom:jdom2", version = "2.0.6.1" }
+build-jose4j = { module = "org.bitbucket.b_c:jose4j", version = "0.9.6" }
+
+[bundles]
+build-security-fixes = ["build-bcpkix", "build-bcprov", "build-commons-lang3", "build-guava", "build-httpclient", "build-jdom", "build-jose4j"]
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
