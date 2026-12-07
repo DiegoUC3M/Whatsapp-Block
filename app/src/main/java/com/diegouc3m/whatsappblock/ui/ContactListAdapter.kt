@@ -180,6 +180,10 @@ class ContactListAdapter(
                     BlockedContactsRepository.setContactScheduleGroupDay(context, name, groupIndex, day, enabled)
                     refreshGroups(name)
                 },
+                onAddDays = { groupIndex, days ->
+                    BlockedContactsRepository.addAvailableContactScheduleGroupDays(context, name, groupIndex, days)
+                    refreshGroups(name)
+                },
                 onAddSlot = { groupIndex ->
                     BlockedContactsRepository.addContactScheduleGroupSlot(
                         context, name, groupIndex, TimeSlot(0, 0, 23, 59)

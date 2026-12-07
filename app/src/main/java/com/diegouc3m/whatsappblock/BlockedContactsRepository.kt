@@ -472,6 +472,22 @@ object BlockedContactsRepository {
         setContactScheduleGroups(context, contact, updated)
     }
 
+    fun addAvailableContactScheduleGroupDays(
+        context: Context,
+        contact: String,
+        groupIndex: Int,
+        days: IntRange
+    ) {
+        val groups = getContactScheduleGroups(context, contact).toMutableList()
+        val group = groups.getOrNull(groupIndex) ?: return
+        val additions = days.filter { day ->
+            day in 0 until ScheduleGroup.DAY_COUNT && groups.none { day in it.days }
+        }
+        if (additions.isEmpty()) return
+        groups[groupIndex] = group.copy(days = group.days + additions)
+        setContactScheduleGroups(context, contact, groups)
+    }
+
     /** Adds a time slot to the group at [groupIndex]. */
     fun addContactScheduleGroupSlot(context: Context, contact: String, groupIndex: Int, slot: TimeSlot) {
         updateGroupSlots(context, contact, groupIndex) { it.add(slot) }
