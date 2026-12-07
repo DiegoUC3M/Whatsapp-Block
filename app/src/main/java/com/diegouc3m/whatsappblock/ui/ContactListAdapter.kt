@@ -217,10 +217,8 @@ class ContactListAdapter(
             val editor = DialogEditScheduleSlotBinding.inflate(LayoutInflater.from(dialog.context))
             val start = editor.slotStartTime
             val end = editor.slotEndTime
-            start.setIs24HourView(true)
             start.hour = slot.startHour
             start.minute = slot.startMinute
-            end.setIs24HourView(true)
             end.hour = slot.endHour
             end.minute = slot.endMinute
 
@@ -228,8 +226,7 @@ class ContactListAdapter(
                 .setView(editor.root)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save_slot) { _, _ ->
-                    start.clearFocus()
-                    end.clearFocus()
+                    editor.root.findFocus()?.clearFocus()
                     onSave(TimeSlot(start.hour, start.minute, end.hour, end.minute))
                 }
                 .show()

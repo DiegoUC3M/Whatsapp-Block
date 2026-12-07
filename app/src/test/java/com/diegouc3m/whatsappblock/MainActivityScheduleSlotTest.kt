@@ -3,12 +3,16 @@ package com.diegouc3m.whatsappblock
 import android.content.Context
 import android.os.Looper
 import android.view.View
-import android.widget.TimePicker
+import android.view.ViewGroup
+import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.descendants
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
+import com.diegouc3m.whatsappblock.ui.ScheduleTimePicker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,8 +45,8 @@ class MainActivityScheduleSlotTest {
     fun cancelDiscardsBothEndpointEdits() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openEditor(controller.get())
-            val start = dialog.findViewById<TimePicker>(R.id.slotStartTime)!!
-            val end = dialog.findViewById<TimePicker>(R.id.slotEndTime)!!
+            val start = dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!
+            val end = dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!
             assertEquals(9, start.hour)
             assertEquals(15, start.minute)
             assertEquals(17, end.hour)
@@ -62,11 +66,11 @@ class MainActivityScheduleSlotTest {
     fun savePersistsBothTimesOfAnOvernightIntervalTogether() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openEditor(controller.get())
-            dialog.findViewById<TimePicker>(R.id.slotStartTime)!!.apply {
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!.apply {
                 hour = 22
                 minute = 45
             }
-            dialog.findViewById<TimePicker>(R.id.slotEndTime)!!.apply {
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!.apply {
                 hour = 6
                 minute = 10
             }
@@ -87,8 +91,8 @@ class MainActivityScheduleSlotTest {
 
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openAddPicker(controller.get())
-            dialog.findViewById<TimePicker>(R.id.slotStartTime)!!.hour = 9
-            dialog.findViewById<TimePicker>(R.id.slotEndTime)!!.hour = 17
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!.hour = 9
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!.hour = 17
             assertEquals(listOf(allDayGroup), repository.getContactScheduleGroups(context, name))
 
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
@@ -102,11 +106,11 @@ class MainActivityScheduleSlotTest {
     fun saveAddingSlotAppendsOneOvernightInterval() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openAddPicker(controller.get())
-            dialog.findViewById<TimePicker>(R.id.slotStartTime)!!.apply {
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!.apply {
                 hour = 22
                 minute = 45
             }
-            dialog.findViewById<TimePicker>(R.id.slotEndTime)!!.apply {
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!.apply {
                 hour = 6
                 minute = 10
             }
@@ -117,6 +121,49 @@ class MainActivityScheduleSlotTest {
             assertFalse(dialog.isShowing)
             val expectedGroup = originalGroup.copy(slots = originalGroup.slots + TimeSlot(22, 45, 6, 10))
             assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun typingZeroOverFiftyNineMinutesKeepsTheSelectedEndHour() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            val end = dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!
+            end.hour = 17
+            typeZeroMinutes(end)
+            assertTrue(dialog.findViewById<ViewGroup>(R.id.slotStartTime)!!
+                .descendants.filterIsInstance<EditText>().first().requestFocus())
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val expectedGroup = originalGroup.copy(slots = originalGroup.slots + TimeSlot(0, 0, 17, 0))
+            assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun saveCommitsTypedMinutesInTheFocusedFieldWhenEditing() {
+        val group = originalGroup.copy(slots = listOf(originalSlot.copy(endMinute = 59)))
+        repository.setContactScheduleGroups(context, name, listOf(group))
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openEditor(controller.get())
+            typeZeroMinutes(dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!)
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val expectedGroup = originalGroup.copy(slots = listOf(originalSlot.copy(endMinute = 0)))
+            assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    private fun typeZeroMinutes(picker: ViewGroup) {
+        shadowOf(Looper.getMainLooper()).idle()
+        picker.descendants.filterIsInstance<EditText>().first { it.text.toString() == "59" }.apply {
+            assertTrue(requestFocus())
+            assertTrue(isFocused)
+            setText("00")
+            assertEquals("00", text.toString())
         }
     }
 

@@ -48,6 +48,8 @@
     <string name="slot_time_range">%1$02d:%2$02d – %3$02d:%4$02d</string>
     <string name="slot_start_time">Hora de inicio</string>
     <string name="slot_end_time">Hora de fin</string>
+    <string name="slot_hours">Horas</string>
+    <string name="slot_minutes">Minutos</string>
     <string name="save_slot">Guardar</string>
     <string name="delete_slot">Borrar franja horaria</string>
     <string name="delete_slot_title">¿Borrar la última franja horaria?</string>

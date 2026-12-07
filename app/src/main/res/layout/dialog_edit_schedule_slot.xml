@@ -17,12 +17,11 @@
             android:text="@string/slot_start_time"
             android:textAppearance="?attr/textAppearanceSubtitle1" />
 
-        <TimePicker
+        <com.diegouc3m.whatsappblock.ui.ScheduleTimePicker
             android:id="@id/slotStartTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:timePickerMode="spinner" />
+            android:layout_gravity="center_horizontal" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -31,11 +30,10 @@
             android:text="@string/slot_end_time"
             android:textAppearance="?attr/textAppearanceSubtitle1" />
 
-        <TimePicker
+        <com.diegouc3m.whatsappblock.ui.ScheduleTimePicker
             android:id="@id/slotEndTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:timePickerMode="spinner" />
+            android:layout_gravity="center_horizontal" />
     </LinearLayout>
 </ScrollView>
