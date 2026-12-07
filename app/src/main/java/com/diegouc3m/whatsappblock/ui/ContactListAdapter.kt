@@ -185,13 +185,18 @@ class ContactListAdapter(
                     refreshGroups(name)
                 },
                 onAddSlot = { groupIndex ->
-                    BlockedContactsRepository.addContactScheduleGroupSlot(
-                        context, name, groupIndex, TimeSlot(0, 0, 23, 59)
-                    )
-                    refreshGroups(name)
+                    showScheduleSlotPicker(R.string.btn_add_slot, TimeSlot(0, 0, 23, 59)) { slot ->
+                        BlockedContactsRepository.addContactScheduleGroupSlot(context, name, groupIndex, slot)
+                        refreshGroups(name)
+                    }
                 },
                 onEditSlot = { groupIndex, slotIndex, slot ->
-                    editScheduleSlot(name, groupIndex, slotIndex, slot)
+                    showScheduleSlotPicker(R.string.edit_slot_title, slot) { updatedSlot ->
+                        BlockedContactsRepository.updateContactScheduleGroupSlot(
+                            context, name, groupIndex, slotIndex, updatedSlot
+                        )
+                        refreshGroups(name)
+                    }
                 },
                 onDeleteSlot = { groupIndex, slotIndex -> deleteScheduleSlot(name, groupIndex, slotIndex) },
                 onDeleteGroup = { groupIndex -> deleteScheduleGroup(name, groupIndex) }
@@ -206,30 +211,23 @@ class ContactListAdapter(
             }
         }
 
-        private fun editScheduleSlot(contact: String, groupIndex: Int, slotIndex: Int, slot: TimeSlot) {
+        private fun showScheduleSlotPicker(@StringRes title: Int, slot: TimeSlot, onSave: (TimeSlot) -> Unit) {
             val context = binding.root.context
             val dialog = MaterialAlertDialogBuilder(context)
             val editor = DialogEditScheduleSlotBinding.inflate(LayoutInflater.from(dialog.context))
             val start = editor.slotStartTime
             val end = editor.slotEndTime
-            start.setIs24HourView(true)
             start.hour = slot.startHour
             start.minute = slot.startMinute
-            end.setIs24HourView(true)
             end.hour = slot.endHour
             end.minute = slot.endMinute
 
-            dialog.setTitle(R.string.edit_slot_title)
+            dialog.setTitle(title)
                 .setView(editor.root)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save_slot) { _, _ ->
-                    start.clearFocus()
-                    end.clearFocus()
-                    BlockedContactsRepository.updateContactScheduleGroupSlot(
-                        context, contact, groupIndex, slotIndex,
-                        TimeSlot(start.hour, start.minute, end.hour, end.minute)
-                    )
-                    refreshGroups(contact)
+                    editor.root.findFocus()?.clearFocus()
+                    onSave(TimeSlot(start.hour, start.minute, end.hour, end.minute))
                 }
                 .show()
         }
