@@ -39,6 +39,10 @@
     <string name="block_mode_schedule">Horario / permanente</string>
     <string name="block_mode_quota">Minutos por hora</string>
     <string name="quota_minutes_label">Permitidos: %1$d min por hora</string>
+    <string name="btn_edit_quota">Editar minutos</string>
+    <string name="edit_quota_title">Editar cuota horaria</string>
+    <string name="hint_quota_minutes">Minutos por hora</string>
+    <string name="error_quota_range">Introduce un número entre 0 y %1$d.</string>
     <string name="quota_used_label">Usados esta hora: %1$d min %2$02d s</string>
     <string name="daily_used_label">Usados hoy: %1$d min %2$02d s</string>
     <string name="schedule_title">Usar un horario</string>

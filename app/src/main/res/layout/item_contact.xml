@@ -134,8 +134,14 @@
             <SeekBar
                 android:id="@+id/seekQuotaMinutes"
                 android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/btnEditQuota"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:max="50" />
+                android:text="@string/btn_edit_quota" />
 
             <TextView
                 android:id="@+id/tvQuotaUsed"

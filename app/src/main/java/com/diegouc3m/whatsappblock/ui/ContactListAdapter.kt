@@ -3,8 +3,11 @@ package com.diegouc3m.whatsappblock.ui
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.SeekBar
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -14,6 +17,7 @@ import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
 import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.TimeSlot
+import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -142,8 +146,10 @@ class ContactListAdapter(
             // Hourly quota controls
             val quotaMinutes = BlockedContactsRepository.getContactQuotaMinutes(context, name)
             binding.seekQuotaMinutes.setOnSeekBarChangeListener(null)
+            binding.seekQuotaMinutes.max = BlockedContactsRepository.QUOTA_MAX_MINUTES
             binding.seekQuotaMinutes.progress = quotaMinutes
             binding.tvQuotaMinutes.text = context.getString(R.string.quota_minutes_label, quotaMinutes)
+            binding.btnEditQuota.setOnClickListener { showQuotaEditor(name) }
             updateUsageCounters(name)
             startUsageTicker(name)
             binding.seekQuotaMinutes.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -208,6 +214,41 @@ class ContactListAdapter(
             binding.btnAddContactGroup.setOnClickListener {
                 BlockedContactsRepository.addContactScheduleGroup(context, name)
                 refreshGroups(name)
+            }
+        }
+
+        private fun showQuotaEditor(contact: String) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            val builder = MaterialAlertDialogBuilder(context)
+            val editor = DialogEditQuotaBinding.inflate(LayoutInflater.from(builder.context))
+            val input = editor.etQuotaMinutes
+            input.setText(repository.getContactQuotaMinutes(context, contact).toString())
+            input.doOnTextChanged { _, _, _, _ -> editor.root.error = null }
+            val dialog = builder
+                .setTitle(R.string.edit_quota_title)
+                .setView(editor.root)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.btn_save_rule_name, null)
+                .show()
+            val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                val minutes = input.text?.toString()?.toIntOrNull()
+                if (minutes == null || minutes !in 0..BlockedContactsRepository.QUOTA_MAX_MINUTES) {
+                    editor.root.error = context.getString(
+                        R.string.error_quota_range, BlockedContactsRepository.QUOTA_MAX_MINUTES
+                    )
+                    return@setOnClickListener
+                }
+                repository.setContactQuotaMinutes(context, contact, minutes)
+                if (boundContact == contact) {
+                    binding.seekQuotaMinutes.progress = minutes
+                    refreshRuleSummary(contact)
+                }
+                dialog.dismiss()
+            }
+            input.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_DONE) { save.performClick(); true } else false
             }
         }
 
