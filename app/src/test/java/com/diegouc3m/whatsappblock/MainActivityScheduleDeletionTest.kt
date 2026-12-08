@@ -74,7 +74,11 @@ class MainActivityScheduleDeletionTest {
             val list = layoutContacts(activity)
             assertEquals(View.GONE, list.findViewById<View>(R.id.tvGroupAllDay).visibility)
             assertEquals(
-                context.getString(R.string.rule_summary_schedule_no_days),
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    context.getString(R.string.rule_summary_schedule_no_days),
+                    context.getString(R.string.rule_state_allowed_now)
+                ),
                 list.findViewById<TextView>(R.id.tvRuleSummary).text.toString()
             )
         }
@@ -87,7 +91,11 @@ class MainActivityScheduleDeletionTest {
 
             assertTrue(savedGroups().isEmpty())
             assertEquals(
-                context.getString(R.string.rule_summary_permanent),
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    context.getString(R.string.rule_summary_permanent),
+                    context.getString(R.string.rule_state_blocked_now)
+                ),
                 layoutContacts(activity).findViewById<TextView>(R.id.tvRuleSummary).text.toString()
             )
         }

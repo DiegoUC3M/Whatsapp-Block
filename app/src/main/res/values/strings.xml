@@ -36,6 +36,10 @@
     <string name="rule_summary_permanent">Bloqueo permanente</string>
     <string name="rule_summary_scheduled">Bloqueo por horario</string>
     <string name="rule_summary_schedule_no_days">Horario sin días seleccionados</string>
+    <string name="rule_summary_with_state">%1$s · %2$s</string>
+    <string name="rule_state_blocked_now">bloqueado ahora</string>
+    <string name="rule_state_allowed_now">disponible ahora</string>
+    <string name="rule_state_paused">bloqueos en pausa</string>
     <string name="block_mode_schedule">Horario / permanente</string>
     <string name="block_mode_quota">Minutos por hora</string>
     <string name="quota_minutes_label">Permitidos: %1$d min por hora</string>

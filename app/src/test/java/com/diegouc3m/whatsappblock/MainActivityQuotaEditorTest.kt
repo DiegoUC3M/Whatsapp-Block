@@ -120,6 +120,10 @@ class MainActivityQuotaEditorTest {
         assertEquals(minutes, row.findViewById<SeekBar>(R.id.seekQuotaMinutes).progress)
         val label = context.getString(R.string.quota_minutes_label, minutes)
         assertEquals(label, row.findViewById<TextView>(R.id.tvQuotaMinutes).text.toString())
-        assertEquals(label, row.findViewById<TextView>(R.id.tvRuleSummary).text.toString())
+        val state = if (minutes == 0) R.string.rule_state_blocked_now else R.string.rule_state_allowed_now
+        assertEquals(
+            context.getString(R.string.rule_summary_with_state, label, context.getString(state)),
+            row.findViewById<TextView>(R.id.tvRuleSummary).text.toString()
+        )
     }
 }
