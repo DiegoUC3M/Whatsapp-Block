@@ -20,6 +20,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -44,16 +45,16 @@ class MainActivityRuleSummaryTest {
         repository.setContactQuotaMinutes(context, "Cuota", 12)
         repository.addContact(context, "Horario")
         repository.setContactScheduleEnabled(context, "Horario", true)
-        repository.setContactScheduleGroups(context, "Horario", listOf(ScheduleGroup(setOf(0), emptyList())))
+        repository.setContactScheduleGroups(context, "Horario", listOf(ScheduleGroup(allDays, emptyList())))
         repository.addContact(context, "Permanente")
 
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val list = layoutContacts(controller.get())
             assertEquals(
                 listOf(
-                    context.getString(R.string.quota_minutes_label, 12),
-                    context.getString(R.string.rule_summary_scheduled),
-                    context.getString(R.string.rule_summary_permanent),
+                    withState(context.getString(R.string.quota_minutes_label, 12), R.string.rule_state_allowed_now),
+                    withState(context.getString(R.string.rule_summary_scheduled), R.string.rule_state_blocked_now),
+                    withState(context.getString(R.string.rule_summary_permanent), R.string.rule_state_blocked_now),
                     context.getString(R.string.rule_summary_disabled)
                 ),
                 (0 until list.childCount).map { summary(list.getChildAt(it)) }
@@ -73,32 +74,61 @@ class MainActivityRuleSummaryTest {
             val row = layoutContacts(activity).getChildAt(0)
 
             row.findViewById<View>(R.id.switchContactSchedule).performClick()
-            assertEquals(context.getString(R.string.rule_summary_permanent), summary(row))
+            assertEquals(permanentBlocked(), summary(row))
             row.findViewById<View>(R.id.btnAddContactGroup).performClick()
-            assertEquals(context.getString(R.string.rule_summary_schedule_no_days), summary(row))
+            assertEquals(
+                withState(context.getString(R.string.rule_summary_schedule_no_days), R.string.rule_state_allowed_now),
+                summary(row)
+            )
             layoutContacts(activity)
-            row.findViewById<View>(R.id.chipDay0).performClick()
-            assertEquals(context.getString(R.string.rule_summary_scheduled), summary(row))
+            row.findViewById<View>(R.id.chipAddWeekdays).performClick()
+            layoutContacts(activity)
+            row.findViewById<View>(R.id.chipAddWeekend).performClick()
+            assertEquals(
+                withState(context.getString(R.string.rule_summary_scheduled), R.string.rule_state_blocked_now),
+                summary(row)
+            )
             layoutContacts(activity)
             row.findViewById<View>(R.id.btnDeleteGroup).performClick()
             val confirm = ShadowDialog.getLatestDialog() as AlertDialog
             confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(context.getString(R.string.rule_summary_permanent), summary(row))
+            assertEquals(permanentBlocked(), summary(row))
 
             row.findViewById<View>(R.id.rbModeQuota).performClick()
-            assertEquals(context.getString(R.string.quota_minutes_label, 0), summary(row))
+            assertEquals(withState(context.getString(R.string.quota_minutes_label, 0), R.string.rule_state_blocked_now), summary(row))
             val seekBar = row.findViewById<SeekBar>(R.id.seekQuotaMinutes)
             seekBar.keyProgressIncrement = 1
             val key = KeyEvent.KEYCODE_DPAD_RIGHT
             assertTrue(seekBar.onKeyDown(key, KeyEvent(KeyEvent.ACTION_DOWN, key)))
-            assertEquals(context.getString(R.string.quota_minutes_label, 1), summary(row))
+            val quotaAllowed = withState(context.getString(R.string.quota_minutes_label, 1), R.string.rule_state_allowed_now)
+            assertEquals(quotaAllowed, summary(row))
 
             row.findViewById<View>(R.id.switchContactBlockingEnabled).performClick()
             assertEquals(context.getString(R.string.rule_summary_disabled), summary(row))
             row.findViewById<View>(R.id.switchContactBlockingEnabled).performClick()
             row.findViewById<View>(R.id.btnExpandSchedule).performClick()
-            assertEquals(context.getString(R.string.quota_minutes_label, 1), summary(layoutContacts(activity).getChildAt(0)))
+            assertEquals(quotaAllowed, summary(layoutContacts(activity).getChildAt(0)))
+        }
+    }
+
+    @Test
+    fun summaryShowsWhenQuotaRunsOutAndWhenAllBlockingIsPaused() {
+        repository.setContactBlockMode(context, name, BlockMode.QUOTA)
+        repository.setContactQuotaMinutes(context, name, 1)
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val quota = context.getString(R.string.quota_minutes_label, 1)
+            assertEquals(withState(quota, R.string.rule_state_allowed_now), summary(layoutContacts(activity).getChildAt(0)))
+
+            repository.addContactQuotaUsage(context, name, 60_000L)
+            shadowOf(Looper.getMainLooper()).idleFor(15, TimeUnit.SECONDS)
+            assertEquals(withState(quota, R.string.rule_state_blocked_now), summary(layoutContacts(activity).getChildAt(0)))
+
+            ConsentStore.grant(context)
+            controller.pause().stop().restart().start().resume()
+            activity.findViewById<View>(R.id.switchPause).performClick()
+            assertEquals(withState(quota, R.string.rule_state_paused), summary(layoutContacts(activity).getChildAt(0)))
         }
     }
 
@@ -110,6 +140,14 @@ class MainActivityRuleSummaryTest {
         list.layout(0, 0, 480, 1_000)
         return list
     }
+
+    private val allDays = (0 until ScheduleGroup.DAY_COUNT).toSet()
+
+    private fun withState(rule: String, state: Int): String =
+        context.getString(R.string.rule_summary_with_state, rule, context.getString(state))
+
+    private fun permanentBlocked(): String =
+        withState(context.getString(R.string.rule_summary_permanent), R.string.rule_state_blocked_now)
 
     private fun summary(row: View): String =
         row.findViewById<TextView>(R.id.tvRuleSummary).text.toString()

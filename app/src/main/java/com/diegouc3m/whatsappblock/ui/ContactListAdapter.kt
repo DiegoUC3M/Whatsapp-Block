@@ -1,5 +1,7 @@
 package com.diegouc3m.whatsappblock.ui
 
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.diegouc3m.whatsappblock.R
 import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
+import com.diegouc3m.whatsappblock.ConsentStore
 import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
@@ -31,6 +34,9 @@ class ContactListAdapter(
     private companion object {
         /** How often the expanded usage counters refresh from stored usage. */
         const val USAGE_TICK_MS = 1_000L
+
+        /** How often visible rule summaries recheck whether each chat is blocked now. */
+        const val SUMMARY_TICK_MS = 15_000L
     }
 
     data class ContactItem(val name: String)
@@ -38,15 +44,30 @@ class ContactListAdapter(
     private val expandedContacts = mutableSetOf<String>()
     private val visibleHolders = mutableSetOf<ViewHolder>()
     private var usageUpdatesActive = true
+    private val summaryHandler = Handler(Looper.getMainLooper())
+    private val summaryTicker = object : Runnable {
+        override fun run() {
+            refreshRuleSummaries()
+            summaryHandler.postDelayed(this, SUMMARY_TICK_MS)
+        }
+    }
 
     fun pauseUsageUpdates() {
         usageUpdatesActive = false
+        summaryHandler.removeCallbacks(summaryTicker)
         visibleHolders.forEach { it.stopUsageTicker() }
     }
 
     fun resumeUsageUpdates() {
         usageUpdatesActive = true
+        refreshRuleSummaries()
+        summaryHandler.removeCallbacks(summaryTicker)
+        summaryHandler.postDelayed(summaryTicker, SUMMARY_TICK_MS)
         visibleHolders.forEach { it.resumeUsageTicker() }
+    }
+
+    fun refreshRuleSummaries() {
+        visibleHolders.forEach { it.refreshBoundRuleSummary() }
     }
 
     fun submitSortedList(list: List<ContactItem>) {
@@ -323,12 +344,23 @@ class ContactListAdapter(
             binding.layoutContactQuota.visibility = if (mode == BlockMode.QUOTA) View.VISIBLE else View.GONE
         }
 
+        fun refreshBoundRuleSummary() {
+            boundContact?.let { refreshRuleSummary(it) }
+        }
+
         private fun refreshRuleSummary(contact: String, scheduleGroups: List<ScheduleGroup>? = null) {
             val context = binding.root.context
             val repository = BlockedContactsRepository
-            binding.tvRuleSummary.text = when {
-                !repository.isContactBlockingEnabled(context, contact) ->
-                    context.getString(R.string.rule_summary_disabled)
+            if (!repository.isContactBlockingEnabled(context, contact)) {
+                binding.tvRuleSummary.setText(R.string.rule_summary_disabled)
+                return
+            }
+            val state = when {
+                ConsentStore.hasConsent(context) && ConsentStore.isPaused(context) -> R.string.rule_state_paused
+                repository.isContactBlockedNow(context, contact) -> R.string.rule_state_blocked_now
+                else -> R.string.rule_state_allowed_now
+            }
+            val rule = when {
                 repository.getContactBlockMode(context, contact) == BlockMode.QUOTA ->
                     context.getString(R.string.quota_minutes_label, repository.getContactQuotaMinutes(context, contact))
                 !repository.isContactScheduleEnabled(context, contact) ->
@@ -343,6 +375,7 @@ class ContactListAdapter(
                     context.getString(summary)
                 }
             }
+            binding.tvRuleSummary.text = context.getString(R.string.rule_summary_with_state, rule, context.getString(state))
         }
 
         /** Refreshes the "used this hour" and "used today" counters from stored usage. */

@@ -232,6 +232,7 @@ class MainActivity : AppCompatActivity() {
             refreshServiceStatus()
         }
         binding.btnRevoke.isEnabled = consent || enabled
+        adapter.refreshRuleSummaries()
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {

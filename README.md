@@ -10,7 +10,7 @@ Escribe el nombre exacto mostrado en la cabecera del chat. Cada regla admite:
 - Una cuota de 0 a 50 minutos por hora del reloj: al agotarla, vuelve atrás hasta la siguiente hora.
 - Activación individual y borrado de la regla. El contador diario se muestra en modo cuota.
 
-La lista de chats muestra el tipo de bloqueo, los minutos permitidos por hora o si la regla está desactivada, sin abrir sus ajustes.
+La lista de chats muestra el tipo de bloqueo, los minutos permitidos por hora o si la regla está desactivada, sin abrir sus ajustes. Cada regla activa indica además si el chat está bloqueado o disponible en este momento (o si los bloqueos están en pausa), y se actualiza mientras la app está abierta.
 
 En los ajustes de un chat, pulsa **Copiar regla** para aplicar la misma configuración a otro nombre de chat. La regla original no cambia y los contadores de la nueva empiezan en cero.
 

@@ -144,12 +144,8 @@ class BlockerAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (lastBackAt?.let { now - it < BACK_COOLDOWN_MS } == true) return
         if (!canInspectNow() ||
-            expected.contact !in BlockedContactsRepository.getBlockedContacts(this) ||
-            !BlockedContactsRepository.isContactBlockingEnabled(this, expected.contact)) return
-        val shouldBlock = when (BlockedContactsRepository.getContactBlockMode(this, expected.contact)) {
-            BlockMode.SCHEDULE -> BlockedContactsRepository.isWithinScheduleForContact(this, expected.contact)
-            BlockMode.QUOTA -> BlockedContactsRepository.isContactQuotaExceeded(this, expected.contact)
-        }
+            expected.contact !in BlockedContactsRepository.getBlockedContacts(this)) return
+        val shouldBlock = BlockedContactsRepository.isContactBlockedNow(this, expected.contact)
         // A queued event is insufficient: recheck the actual focused chat just before BACK.
         if (!shouldBlock || findVerifiedChat() != expected) {
             stopObserving()

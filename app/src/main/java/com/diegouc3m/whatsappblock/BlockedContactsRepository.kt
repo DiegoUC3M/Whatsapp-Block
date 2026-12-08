@@ -541,6 +541,15 @@ object BlockedContactsRepository {
         return ScheduleGroup.isActiveAt(getContactScheduleGroups(context, contact), Calendar.getInstance())
     }
 
+    /** True if the contact's enabled rule would send its open chat back right now. */
+    fun isContactBlockedNow(context: Context, contact: String): Boolean {
+        if (!isContactBlockingEnabled(context, contact)) return false
+        return when (getContactBlockMode(context, contact)) {
+            BlockMode.SCHEDULE -> isWithinScheduleForContact(context, contact)
+            BlockMode.QUOTA -> isContactQuotaExceeded(context, contact)
+        }
+    }
+
     /**
      * Migrates legacy schedule data to the per-contact group model.
      * Should be called once on app startup. Handles two levels of legacy data:
