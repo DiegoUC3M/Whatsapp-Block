@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.textfield.TextInputLayout
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -53,6 +54,35 @@ class MainActivityQuotaEditorTest {
         val reopened = openEditor(row)
         assertEquals("17", input(reopened).text.toString())
         reopened.dismiss()
+    }
+
+    @Test
+    fun remainingQuotaRefreshesAsUsageAccumulatesAndStopsAtZero() {
+        repository.addContactQuotaUsage(context, name, 90_500L)
+        withExpandedRule { row ->
+            assertRemaining(row, 10, 30)
+
+            repository.addContactQuotaUsage(context, name, 629_000L)
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+            assertRemaining(row, 0, 1)
+
+            repository.addContactQuotaUsage(context, name, 2_000L)
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+            assertRemaining(row, 0, 0)
+        }
+    }
+
+    @Test
+    fun savingAnExactQuotaImmediatelyRefreshesRemainingTime() {
+        repository.addContactQuotaUsage(context, name, 90_000L)
+        withExpandedRule { row ->
+            assertRemaining(row, 10, 30)
+
+            val dialog = openEditor(row)
+            input(dialog).setText("3")
+            save(dialog)
+            assertRemaining(row, 1, 30)
+        }
     }
 
     @Test
@@ -113,6 +143,13 @@ class MainActivityQuotaEditorTest {
 
     private fun save(dialog: AlertDialog) {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+    }
+
+    private fun assertRemaining(row: View, minutes: Int, seconds: Int) {
+        assertEquals(
+            context.getString(R.string.quota_remaining_label, minutes, seconds),
+            row.findViewById<TextView>(R.id.tvQuotaRemaining).text.toString()
+        )
     }
 
     private fun assertQuota(row: View, minutes: Int) {

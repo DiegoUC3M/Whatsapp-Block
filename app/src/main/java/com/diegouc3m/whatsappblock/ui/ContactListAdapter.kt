@@ -178,6 +178,7 @@ class ContactListAdapter(
                     binding.tvQuotaMinutes.text = context.getString(R.string.quota_minutes_label, progress)
                     if (fromUser) {
                         BlockedContactsRepository.setContactQuotaMinutes(context, name, progress)
+                        updateUsageCounters(name)
                         refreshRuleSummary(name)
                     }
                 }
@@ -264,6 +265,7 @@ class ContactListAdapter(
                 repository.setContactQuotaMinutes(context, contact, minutes)
                 if (boundContact == contact) {
                     binding.seekQuotaMinutes.progress = minutes
+                    updateUsageCounters(contact)
                     refreshRuleSummary(contact)
                 }
                 dialog.dismiss()
@@ -378,16 +380,23 @@ class ContactListAdapter(
             binding.tvRuleSummary.text = context.getString(R.string.rule_summary_with_state, rule, context.getString(state))
         }
 
-        /** Refreshes the "used this hour" and "used today" counters from stored usage. */
         private fun updateUsageCounters(contact: String) {
             val context = binding.root.context
-            val usedMs = BlockedContactsRepository.getContactQuotaUsedMs(context, contact)
+            val repository = BlockedContactsRepository
+            val usedMs = repository.getContactQuotaUsedMs(context, contact)
             binding.tvQuotaUsed.text = context.getString(
                 R.string.quota_used_label,
                 (usedMs / 60_000L).toInt(),
                 ((usedMs / 1_000L) % 60L).toInt()
             )
-            val dailyMs = BlockedContactsRepository.getContactDailyUsedMs(context, contact)
+            val quotaMs = repository.getContactQuotaMinutes(context, contact) * 60_000L
+            val remainingSeconds = ((quotaMs - usedMs).coerceAtLeast(0L) + 999L) / 1_000L
+            binding.tvQuotaRemaining.text = context.getString(
+                R.string.quota_remaining_label,
+                (remainingSeconds / 60L).toInt(),
+                (remainingSeconds % 60L).toInt()
+            )
+            val dailyMs = repository.getContactDailyUsedMs(context, contact)
             binding.tvDailyUsed.text = context.getString(
                 R.string.daily_used_label,
                 (dailyMs / 60_000L).toInt(),
