@@ -12,7 +12,11 @@ import com.diegouc3m.whatsappblock.databinding.ItemScheduleSlotBinding
 class ScheduleSlotAdapter(
     private val onEdit: (Int, TimeSlot) -> Unit,
     private val onDelete: (Int) -> Unit
-) : ListAdapter<TimeSlot, ScheduleSlotAdapter.ViewHolder>(SlotDiffCallback()) {
+) : ListAdapter<IndexedValue<TimeSlot>, ScheduleSlotAdapter.ViewHolder>(SlotDiffCallback()) {
+
+    fun submitSlots(slots: List<TimeSlot>) {
+        submitList(slots.withIndex().sortedBy { it.value.startHour * 60 + it.value.startMinute })
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemScheduleSlotBinding.inflate(
@@ -22,7 +26,7 @@ class ScheduleSlotAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position).value)
     }
 
     inner class ViewHolder(private val binding: ItemScheduleSlotBinding) :
@@ -32,13 +36,14 @@ class ScheduleSlotAdapter(
             binding.btnEditSlot.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) {
-                    onEdit(pos, getItem(pos))
+                    val (slotIndex, slot) = getItem(pos)
+                    onEdit(slotIndex, slot)
                 }
             }
             binding.btnDeleteSlot.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) {
-                    onDelete(pos)
+                    onDelete(getItem(pos).index)
                 }
             }
         }
@@ -53,8 +58,11 @@ class ScheduleSlotAdapter(
         }
     }
 
-    private class SlotDiffCallback : DiffUtil.ItemCallback<TimeSlot>() {
-        override fun areItemsTheSame(oldItem: TimeSlot, newItem: TimeSlot) = oldItem == newItem
-        override fun areContentsTheSame(oldItem: TimeSlot, newItem: TimeSlot) = oldItem == newItem
+    private class SlotDiffCallback : DiffUtil.ItemCallback<IndexedValue<TimeSlot>>() {
+        override fun areItemsTheSame(oldItem: IndexedValue<TimeSlot>, newItem: IndexedValue<TimeSlot>) =
+            oldItem.value == newItem.value
+
+        override fun areContentsTheSame(oldItem: IndexedValue<TimeSlot>, newItem: IndexedValue<TimeSlot>) =
+            oldItem == newItem
     }
 }

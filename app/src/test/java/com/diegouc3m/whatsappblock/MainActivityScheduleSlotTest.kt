@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.EditText
 import android.widget.NumberPicker
 import androidx.appcompat.app.AlertDialog
@@ -82,6 +83,53 @@ class MainActivityScheduleSlotTest {
             assertFalse(dialog.isShowing)
             val expectedGroup = originalGroup.copy(slots = listOf(TimeSlot(22, 45, 6, 10)))
             assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun displaysSlotsByStartTimeAndEditsTheSelectedSlotWithoutReorderingStorage() {
+        val overnight = TimeSlot(22, 45, 6, 10)
+        val laterMorning = TimeSlot(9, 45, 10, 30)
+        val unsortedGroup = originalGroup.copy(slots = listOf(overnight, laterMorning, originalSlot))
+        repository.setContactScheduleGroups(context, name, listOf(unsortedGroup))
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val slots = openSlots(controller.get())
+            assertEquals(
+                listOf(originalSlot, laterMorning, overnight).map {
+                    context.getString(R.string.slot_time_range, it.startHour, it.startMinute, it.endHour, it.endMinute)
+                },
+                (0..2).map { slotRow(slots, it).findViewById<Button>(R.id.btnEditSlot).text.toString() }
+            )
+            assertEquals(listOf(unsortedGroup), repository.getContactScheduleGroups(context, name))
+
+            slotRow(slots, 0).findViewById<View>(R.id.btnEditSlot).performClick()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!.apply {
+                assertEquals(9, hour)
+                assertEquals(15, minute)
+                minute = 55
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            val expected = unsortedGroup.copy(slots = listOf(overnight, laterMorning, originalSlot.copy(startMinute = 55)))
+            assertEquals(listOf(expected), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun deletesTheSelectedSlotWhenDisplayOrderDiffersFromStorageOrder() {
+        val overnight = TimeSlot(22, 45, 6, 10)
+        val unsortedGroup = originalGroup.copy(slots = listOf(overnight, originalSlot))
+        repository.setContactScheduleGroups(context, name, listOf(unsortedGroup))
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val slots = openSlots(controller.get())
+            slotRow(slots, 0).findViewById<View>(R.id.btnDeleteSlot).performClick()
+            assertEquals(
+                listOf(unsortedGroup.copy(slots = listOf(overnight))),
+                repository.getContactScheduleGroups(context, name)
+            )
         }
     }
 
@@ -185,6 +233,15 @@ class MainActivityScheduleSlotTest {
             assertTrue("Hours must be left of minutes", hourWheel.left < minuteWheel.left)
         }
     }
+
+    private fun openSlots(activity: MainActivity): RecyclerView {
+        val list = layoutContacts(activity)
+        list.findViewById<View>(R.id.btnExpandSchedule).performClick()
+        return layoutContacts(activity).findViewById(R.id.rvGroupSlots)
+    }
+
+    private fun slotRow(slots: RecyclerView, index: Int): View =
+        slots.findViewHolderForAdapterPosition(index)!!.itemView
 
     private fun openAddPicker(activity: MainActivity): AlertDialog {
         val list = layoutContacts(activity)

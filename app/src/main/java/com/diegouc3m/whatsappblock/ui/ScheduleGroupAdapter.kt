@@ -116,7 +116,7 @@ class ScheduleGroupAdapter(
             }
 
             binding.tvGroupAllDay.isVisible = group.days.isNotEmpty() && group.slots.isEmpty()
-            slotAdapter.submitList(group.slots.toList())
+            slotAdapter.submitSlots(group.slots)
         }
     }
 }
