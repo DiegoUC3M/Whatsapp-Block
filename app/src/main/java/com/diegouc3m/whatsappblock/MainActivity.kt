@@ -12,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doOnTextChanged
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.diegouc3m.whatsappblock.BlockedContactsRepository.AddResult
@@ -24,8 +26,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 
 class MainActivity : AppCompatActivity() {
+    class RuleListState : ViewModel() {
+        val expandedContacts = mutableSetOf<String>()
+    }
+
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ContactListAdapter
+    private val ruleListState by lazy { ViewModelProvider(this)[RuleListState::class.java] }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +64,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adapter = ContactListAdapter(::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact)
+        adapter = ContactListAdapter(
+            ::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact,
+            ruleListState.expandedContacts
+        )
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter
@@ -200,6 +210,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshContactList() {
         val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty()
         val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
+        ruleListState.expandedContacts.retainAll(savedContacts)
         val contacts = savedContacts
             .filter { it.contains(query, ignoreCase = true) }
             .map { ContactListAdapter.ContactItem(name = it) }
