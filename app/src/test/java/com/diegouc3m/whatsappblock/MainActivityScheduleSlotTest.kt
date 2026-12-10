@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.NumberPicker
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.descendants
 import androidx.recyclerview.widget.RecyclerView
@@ -47,6 +48,7 @@ class MainActivityScheduleSlotTest {
     fun cancelDiscardsBothEndpointEdits() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openEditor(controller.get())
+            assertOvernightHint(dialog)
             val start = dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!
             val end = dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!
             assertEquals(9, start.hour)
@@ -118,6 +120,24 @@ class MainActivityScheduleSlotTest {
     }
 
     @Test
+    fun labelsOnlySlotsThatEndOnTheFollowingDay() {
+        val equalEndpoints = TimeSlot(12, 0, 12, 0)
+        val overnight = TimeSlot(22, 45, 6, 10)
+        repository.setContactScheduleGroups(
+            context, name, listOf(originalGroup.copy(slots = listOf(originalSlot, equalEndpoints, overnight)))
+        )
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val slots = openSlots(controller.get())
+            assertEquals(View.GONE, slotRow(slots, 0).findViewById<TextView>(R.id.tvSlotOvernight).visibility)
+            assertEquals(View.GONE, slotRow(slots, 1).findViewById<TextView>(R.id.tvSlotOvernight).visibility)
+            val label = slotRow(slots, 2).findViewById<TextView>(R.id.tvSlotOvernight)
+            assertEquals(View.VISIBLE, label.visibility)
+            assertEquals(context.getString(R.string.slot_overnight_label), label.text.toString())
+        }
+    }
+
+    @Test
     fun deletesTheSelectedSlotWhenDisplayOrderDiffersFromStorageOrder() {
         val overnight = TimeSlot(22, 45, 6, 10)
         val unsortedGroup = originalGroup.copy(slots = listOf(overnight, originalSlot))
@@ -140,6 +160,7 @@ class MainActivityScheduleSlotTest {
 
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openAddPicker(controller.get())
+            assertOvernightHint(dialog)
             dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!.hour = 9
             dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!.hour = 17
             assertEquals(listOf(allDayGroup), repository.getContactScheduleGroups(context, name))
@@ -242,6 +263,12 @@ class MainActivityScheduleSlotTest {
 
     private fun slotRow(slots: RecyclerView, index: Int): View =
         slots.findViewHolderForAdapterPosition(index)!!.itemView
+
+    private fun assertOvernightHint(dialog: AlertDialog) {
+        val hint = dialog.findViewById<TextView>(R.id.tvSlotOvernightHint)!!
+        assertEquals(View.VISIBLE, hint.visibility)
+        assertEquals(context.getString(R.string.slot_overnight_hint), hint.text.toString())
+    }
 
     private fun openAddPicker(activity: MainActivity): AlertDialog {
         val list = layoutContacts(activity)
