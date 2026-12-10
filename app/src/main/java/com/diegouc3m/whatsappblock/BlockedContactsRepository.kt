@@ -18,7 +18,7 @@ data class TimeSlot(
 
     private val startMinutes: Int get() = startHour * 60 + startMinute
     private val endMinutes: Int get() = endHour * 60 + endMinute
-    private val spansMidnight: Boolean get() = endMinutes < startMinutes
+    internal val spansMidnight: Boolean get() = endMinutes < startMinutes
 
     internal fun includesOnStartDay(minute: Int): Boolean =
         minute >= startMinutes && (spansMidnight || minute <= endMinutes)

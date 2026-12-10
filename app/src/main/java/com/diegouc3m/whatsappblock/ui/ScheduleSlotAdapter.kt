@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock.ui
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -55,6 +56,7 @@ class ScheduleSlotAdapter(
             )
             binding.btnEditSlot.text = range
             binding.btnEditSlot.contentDescription = context.getString(R.string.edit_slot_description, range)
+            binding.tvSlotOvernight.isVisible = slot.spansMidnight
         }
     }
 

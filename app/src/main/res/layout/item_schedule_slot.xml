@@ -7,13 +7,28 @@
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
 
-    <Button
-        android:id="@+id/btnEditSlot"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textSize="13sp"
-        style="?attr/materialButtonOutlinedStyle" />
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/btnEditSlot"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvSlotOvernight"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/slot_overnight_label"
+            android:textAppearance="?attr/textAppearanceCaption"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <ImageButton
         android:id="@+id/btnDeleteSlot"
