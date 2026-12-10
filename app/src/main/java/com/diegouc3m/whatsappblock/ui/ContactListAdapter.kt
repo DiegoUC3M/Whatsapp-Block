@@ -28,7 +28,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class ContactListAdapter(
     private val onDelete: (String) -> Unit,
     private val onRename: (String) -> Unit,
-    private val onDuplicate: (String) -> Unit
+    private val onDuplicate: (String) -> Unit,
+    private val expandedContacts: MutableSet<String>
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
     private companion object {
@@ -41,7 +42,6 @@ class ContactListAdapter(
 
     data class ContactItem(val name: String)
 
-    private val expandedContacts = mutableSetOf<String>()
     private val visibleHolders = mutableSetOf<ViewHolder>()
     private var usageUpdatesActive = true
     private val summaryHandler = Handler(Looper.getMainLooper())
