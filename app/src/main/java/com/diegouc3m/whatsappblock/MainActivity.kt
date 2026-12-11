@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
@@ -11,6 +12,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -24,6 +26,8 @@ import com.diegouc3m.whatsappblock.databinding.DialogRenameRuleBinding
 import com.diegouc3m.whatsappblock.ui.ContactListAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import java.util.Date
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     class RuleListState : ViewModel() {
@@ -33,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: ContactListAdapter
     private val ruleListState by lazy { ViewModelProvider(this)[RuleListState::class.java] }
+    private val refreshAfterPause = Runnable { refreshServiceStatus() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        binding.root.removeCallbacks(refreshAfterPause)
         adapter.pauseUsageUpdates()
         super.onStop()
     }
@@ -67,7 +73,9 @@ class MainActivity : AppCompatActivity() {
         adapter = ContactListAdapter(
             ::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact,
             ruleListState.expandedContacts
-        )
+        ) {
+            if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) refreshServiceStatus()
+        }
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter
@@ -140,6 +148,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnOpenSettings.setOnClickListener {
             if (ConsentStore.hasConsent(this)) openAccessibilitySettings() else showConsentDisclosure()
         }
+        binding.btnTimedPause.setOnClickListener { showTimedPauseOptions() }
         binding.btnPrivacy.setOnClickListener { startActivity(Intent(this, PrivacyActivity::class.java)) }
         binding.btnRevoke.setOnClickListener {
             MaterialAlertDialogBuilder(this)
@@ -173,6 +182,18 @@ class MainActivity : AppCompatActivity() {
             if (actionId == EditorInfo.IME_ACTION_DONE) { addContact(); true } else false
         }
         binding.etRuleSearch.doOnTextChanged { _, _, _, _ -> refreshContactList() }
+    }
+
+    private fun showTimedPauseOptions() {
+        val options = arrayOf(getString(R.string.pause_15_minutes), getString(R.string.pause_1_hour))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pause_temporarily)
+            .setItems(options) { _, choice ->
+                ConsentStore.pauseFor(this, TimeUnit.MINUTES.toMillis(if (choice == 0) 15 else 60))
+                refreshServiceStatus()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showConsentDisclosure() {
@@ -221,9 +242,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshServiceStatus() {
+        binding.root.removeCallbacks(refreshAfterPause)
         val consent = ConsentStore.hasConsent(this)
         val enabled = isAccessibilityServiceEnabled()
-        val paused = ConsentStore.isPaused(this)
+        val now = System.currentTimeMillis()
+        val paused = ConsentStore.isPaused(this, now)
+        val timedPauseUntil = ConsentStore.pauseUntil(this)?.takeIf { consent && it > now }
         val status = when {
             !consent -> R.string.service_status_no_consent
             !enabled -> R.string.service_status_inactive
@@ -241,6 +265,13 @@ class MainActivity : AppCompatActivity() {
         binding.switchPause.setOnCheckedChangeListener { _, checked ->
             ConsentStore.setPaused(this, checked)
             refreshServiceStatus()
+        }
+        binding.btnTimedPause.isVisible = consent && !paused
+        binding.tvPauseUntil.isVisible = timedPauseUntil != null
+        if (timedPauseUntil != null) {
+            val endTime = DateFormat.getTimeFormat(this).format(Date(timedPauseUntil))
+            binding.tvPauseUntil.text = getString(R.string.pause_until, endTime)
+            binding.root.postDelayed(refreshAfterPause, timedPauseUntil - now)
         }
         binding.btnRevoke.isEnabled = consent || enabled
         adapter.refreshRuleSummaries()

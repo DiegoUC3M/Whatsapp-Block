@@ -45,6 +45,21 @@
             android:minHeight="48dp"
             android:text="@string/pause_all" />
 
+        <Button
+            android:id="@+id/btnTimedPause"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/pause_temporarily"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvPauseUntil"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
