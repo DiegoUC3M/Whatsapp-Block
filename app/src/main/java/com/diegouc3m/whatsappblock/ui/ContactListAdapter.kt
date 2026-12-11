@@ -30,6 +30,7 @@ class ContactListAdapter(
     private val onRename: (String) -> Unit,
     private val onDuplicate: (String) -> Unit,
     private val expandedContacts: MutableSet<String>,
+    private val onBlockingEnabledChanged: () -> Unit,
     private val onSummaryTick: () -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
@@ -151,6 +152,7 @@ class ContactListAdapter(
             binding.switchContactBlockingEnabled.setOnCheckedChangeListener { _, isChecked ->
                 BlockedContactsRepository.setContactBlockingEnabled(context, name, isChecked)
                 refreshRuleSummary(name)
+                onBlockingEnabledChanged()
             }
 
             // Block mode selection

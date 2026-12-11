@@ -3,6 +3,7 @@ package com.diegouc3m.whatsappblock
 import android.content.Context
 import android.os.Looper
 import android.view.View
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -85,6 +86,82 @@ class MainActivityRuleSearchTest {
             assertRows(activity, "Vecinos del edificio")
             assertEquals(View.GONE, empty.visibility)
             assertEquals("vecinos", search.text.toString())
+        }
+    }
+
+    @Test
+    fun filtersBySavedEnabledStatusAndNameTogether() {
+        repository.addContact(context, "Familia")
+        repository.addContact(context, "Amigos de familia")
+        repository.addContact(context, "Trabajo")
+        repository.setContactBlockingEnabled(context, "Amigos de familia", false)
+        repository.setContactScheduleEnabled(context, "Familia", true)
+        repository.addContactScheduleGroup(context, "Familia")
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val search = activity.findViewById<EditText>(R.id.etRuleSearch)
+            search.setText("FaMiLiA")
+            assertRows(activity, "Amigos de familia", "Familia")
+
+            activity.findViewById<View>(R.id.filterEnabledRules).performClick()
+            assertRows(activity, "Familia")
+
+            activity.findViewById<View>(R.id.filterDisabledRules).performClick()
+            assertRows(activity, "Amigos de familia")
+
+            search.setText("Trabajo")
+            assertRows(activity)
+            val empty = activity.findViewById<TextView>(R.id.tvEmpty)
+            assertEquals(View.VISIBLE, empty.visibility)
+            assertEquals(activity.getString(R.string.no_matching_filtered_rules), empty.text.toString())
+
+            activity.findViewById<View>(R.id.filterAllRules).performClick()
+            assertRows(activity, "Trabajo")
+            assertEquals("Trabajo", search.text.toString())
+        }
+    }
+
+    @Test
+    fun changingTheRuleSwitchUpdatesTheFilteredList() {
+        repository.addContact(context, "Trabajo")
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            activity.findViewById<View>(R.id.filterEnabledRules).performClick()
+            val list = activity.findViewById<RecyclerView>(R.id.rvContacts)
+            fun layoutList() {
+                list.measure(
+                    View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1_000, View.MeasureSpec.EXACTLY)
+                )
+                list.layout(0, 0, 480, 1_000)
+            }
+            layoutList()
+            list.getChildAt(0).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            layoutList()
+            list.getChildAt(0).findViewById<CompoundButton>(R.id.switchContactBlockingEnabled).performClick()
+
+            assertRows(activity)
+            assertEquals(false, repository.isContactBlockingEnabled(context, "Trabajo"))
+            activity.findViewById<View>(R.id.filterDisabledRules).performClick()
+            assertRows(activity, "Trabajo")
+        }
+    }
+
+    @Test
+    fun recreationKeepsTheEnabledStatusFilterSelected() {
+        repository.addContact(context, "Familia")
+        repository.addContact(context, "Trabajo")
+        repository.setContactBlockingEnabled(context, "Trabajo", false)
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            controller.get().findViewById<View>(R.id.filterDisabledRules).performClick()
+            controller.recreate()
+
+            val activity = controller.get()
+            assertEquals(true, activity.findViewById<CompoundButton>(R.id.filterDisabledRules).isChecked)
+            assertRows(activity, "Trabajo")
         }
     }
 

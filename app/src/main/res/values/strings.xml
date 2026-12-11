@@ -21,8 +21,12 @@
     <string name="hint_contact_name">Nombre del chat en WhatsApp</string>
     <string name="blocked_contacts_title">Chats seleccionados</string>
     <string name="hint_rule_search">Buscar reglas por nombre</string>
+    <string name="filter_all_rules">Todas</string>
+    <string name="filter_enabled_rules">Activadas</string>
+    <string name="filter_disabled_rules">Desactivadas</string>
     <string name="no_contacts">Añade un nombre para configurar su bloqueo.</string>
     <string name="no_matching_rules">No hay reglas que coincidan con la búsqueda.</string>
+    <string name="no_matching_filtered_rules">No hay reglas que coincidan con los filtros.</string>
     <string name="error_empty_name">Escribe el nombre mostrado del chat</string>
     <string name="delete_contact">Borrar este chat y sus ajustes</string>
     <string name="delete_rule_title">¿Borrar la regla de bloqueo?</string>
