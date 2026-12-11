@@ -29,7 +29,8 @@ class ContactListAdapter(
     private val onDelete: (String) -> Unit,
     private val onRename: (String) -> Unit,
     private val onDuplicate: (String) -> Unit,
-    private val expandedContacts: MutableSet<String>
+    private val expandedContacts: MutableSet<String>,
+    private val onSummaryTick: () -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
     private companion object {
@@ -47,6 +48,7 @@ class ContactListAdapter(
     private val summaryHandler = Handler(Looper.getMainLooper())
     private val summaryTicker = object : Runnable {
         override fun run() {
+            onSummaryTick()
             refreshRuleSummaries()
             summaryHandler.postDelayed(this, SUMMARY_TICK_MS)
         }

@@ -73,7 +73,9 @@ class MainActivity : AppCompatActivity() {
         adapter = ContactListAdapter(
             ::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact,
             ruleListState.expandedContacts
-        )
+        ) {
+            if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) refreshServiceStatus()
+        }
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
         binding.rvContacts.adapter = adapter

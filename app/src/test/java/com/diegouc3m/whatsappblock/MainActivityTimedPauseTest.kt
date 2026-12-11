@@ -1,6 +1,8 @@
 package com.diegouc3m.whatsappblock
 
+import android.content.ComponentName
 import android.os.Looper
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.TextView
@@ -48,6 +50,34 @@ class MainActivityTimedPauseTest {
             assertFalse(switch.isChecked)
             assertEquals(View.GONE, until.visibility)
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btnTimedPause).visibility)
+        }
+    }
+
+    @Test
+    fun foregroundPauseUiRefreshesWhenTheServiceClearsExpiryBeforeTheScheduledUiCallback() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.get()
+            ConsentStore.grant(activity)
+            Settings.Secure.putString(
+                activity.contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                ComponentName(activity, BlockerAccessibilityService::class.java).flattenToString()
+            )
+            controller.setup()
+            chooseDuration(activity, 0, Duration.ofMinutes(15))
+            val status = activity.findViewById<TextView>(R.id.tvServiceStatus)
+            val switch = activity.findViewById<SwitchMaterial>(R.id.switchPause)
+            val until = activity.findViewById<TextView>(R.id.tvPauseUntil)
+            assertEquals(activity.getString(R.string.service_status_paused), status.text)
+            assertTrue(switch.isChecked)
+            assertEquals(View.VISIBLE, until.visibility)
+
+            ConsentStore.setPaused(activity, false)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(15))
+
+            assertEquals(activity.getString(R.string.service_status_active), status.text)
+            assertFalse(switch.isChecked)
+            assertEquals(View.GONE, until.visibility)
         }
     }
 
