@@ -121,6 +121,39 @@
                 android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/ruleStatusFilter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filterAllRules"
+                style="@style/Widget.MaterialComponents.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:saveEnabled="false"
+                android:text="@string/filter_all_rules" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filterEnabledRules"
+                style="@style/Widget.MaterialComponents.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:saveEnabled="false"
+                android:text="@string/filter_enabled_rules" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filterDisabledRules"
+                style="@style/Widget.MaterialComponents.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:saveEnabled="false"
+                android:text="@string/filter_disabled_rules" />
+        </com.google.android.material.chip.ChipGroup>
+
         <TextView
             android:id="@+id/tvEmpty"
             android:layout_width="match_parent"
