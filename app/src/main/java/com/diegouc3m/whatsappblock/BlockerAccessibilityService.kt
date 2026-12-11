@@ -48,7 +48,10 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
     private val interruptionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != Intent.ACTION_SCREEN_ON) stopObserving()
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> Unit
+                else -> stopObserving()
+            }
             schedulePauseExpiry()
         }
     }
@@ -63,6 +66,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
@@ -110,6 +114,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             schedulePauseExpiry()
             return
         }
+        if (!canInspectNow()) return
         ConsentStore.setPaused(this, false)
         evaluateChat()
     }

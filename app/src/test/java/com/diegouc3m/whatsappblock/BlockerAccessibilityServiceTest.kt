@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -178,6 +179,26 @@ class BlockerAccessibilityServiceTest {
         assertEquals(0, serviceShadow.rootReadCount)
 
         looper.idleFor(Duration.ofMillis(1L))
+        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), serviceShadow.globalActionsPerformed)
+    }
+
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun timedPauseExpiringWhileLockedRechecksTheOpenChatOnUnlock() {
+        launchService()
+        ConsentStore.pauseFor(context, 10_000L)
+        serviceShadow.setRootInActiveWindow(chat())
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val looper = shadowOf(Looper.getMainLooper())
+
+        looper.idleFor(Duration.ofSeconds(10))
+        assertEquals(0, serviceShadow.rootReadCount)
+
+        keyguard.setKeyguardLocked(false)
+        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        looper.idle()
+
         assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), serviceShadow.globalActionsPerformed)
     }
 
