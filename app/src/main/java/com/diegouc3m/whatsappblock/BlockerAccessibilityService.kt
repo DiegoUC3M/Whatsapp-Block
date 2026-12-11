@@ -32,6 +32,7 @@ class BlockerAccessibilityService : AccessibilityService() {
             if (observedChat != null) handler.postDelayed(this, TICK_MS)
         }
     }
+    private val pauseExpiry = Runnable { resumeAfterTimedPause() }
 
     private val rulesListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Counter writes are observations, not configuration changes.
@@ -43,9 +44,13 @@ class BlockerAccessibilityService : AccessibilityService() {
     private val consentListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         stopObserving()
         if (!ConsentStore.hasConsent(this)) disableSelf()
+        schedulePauseExpiry()
     }
     private val interruptionReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) = stopObserving()
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_SCREEN_ON) stopObserving()
+            schedulePauseExpiry()
+        }
     }
 
     override fun onServiceConnected() {
@@ -57,6 +62,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
@@ -67,6 +73,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
         // Upgrades and enabling the Android service alone do not imply in-app consent.
         if (!ConsentStore.hasConsent(this)) disableSelf()
+        schedulePauseExpiry()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -80,6 +87,7 @@ class BlockerAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         stopObserving()
+        handler.removeCallbacks(pauseExpiry)
         BlockedContactsRepository.unregisterListener(this, rulesListener)
         ConsentStore.unregisterListener(this, consentListener)
         if (receiverRegistered) {
@@ -87,6 +95,23 @@ class BlockerAccessibilityService : AccessibilityService() {
             receiverRegistered = false
         }
         super.onDestroy()
+    }
+
+    private fun schedulePauseExpiry() {
+        handler.removeCallbacks(pauseExpiry)
+        if (!ConsentStore.hasConsent(this)) return
+        val until = ConsentStore.pauseUntil(this) ?: return
+        handler.postDelayed(pauseExpiry, (until - System.currentTimeMillis()).coerceAtLeast(0L))
+    }
+
+    private fun resumeAfterTimedPause() {
+        if (!ConsentStore.hasConsent(this) || ConsentStore.pauseUntil(this) == null) return
+        if (ConsentStore.isPaused(this)) {
+            schedulePauseExpiry()
+            return
+        }
+        ConsentStore.setPaused(this, false)
+        evaluateChat()
     }
 
     private fun canInspectNow(): Boolean = ChatSafety.canInspect(

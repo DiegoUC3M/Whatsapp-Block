@@ -8,6 +8,10 @@
     <string name="service_status_no_consent">Necesita tu autorización</string>
     <string name="btn_open_settings">Configurar accesibilidad</string>
     <string name="pause_all">Pausar todos los bloqueos</string>
+    <string name="pause_temporarily">Pausar temporalmente</string>
+    <string name="pause_15_minutes">15 minutos</string>
+    <string name="pause_1_hour">1 hora</string>
+    <string name="pause_until">Pausa hasta las %1$s · Los bloqueos se reanudan automáticamente</string>
     <string name="app_explanation">Elige chats por su nombre mostrado y configura horarios o minutos por hora. El bloqueo vuelve a la pantalla anterior; no impide recibir mensajes ni llamadas.</string>
     <string name="name_matching_warning">Chats con el mismo nombre pueden coincidir. Si cambia el nombre en WhatsApp, actualízalo aquí. Usa un nombre distinto para cada chat.</string>
     <string name="btn_privacy">Privacidad</string>
