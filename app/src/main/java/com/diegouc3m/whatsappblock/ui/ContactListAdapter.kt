@@ -219,6 +219,7 @@ class ContactListAdapter(
                     BlockedContactsRepository.addAvailableContactScheduleGroupDays(context, name, groupIndex, days)
                     refreshGroups(name)
                 },
+                onMoveDay = { groupIndex -> showMoveDayPicker(name, groupIndex) },
                 onAddSlot = { groupIndex ->
                     showScheduleSlotPicker(R.string.btn_add_slot, TimeSlot(0, 0, 23, 59)) { slot ->
                         BlockedContactsRepository.addContactScheduleGroupSlot(context, name, groupIndex, slot)
@@ -300,6 +301,39 @@ class ContactListAdapter(
                     editor.root.findFocus()?.clearFocus()
                     onSave(TimeSlot(start.hour, start.minute, end.hour, end.minute))
                 }
+                .show()
+        }
+
+        private fun showMoveDayPicker(contact: String, groupIndex: Int) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            val groups = repository.getContactScheduleGroups(context, contact)
+            val destination = groups.getOrNull(groupIndex) ?: return
+            val days = groups.filterIndexed { index, _ -> index != groupIndex }
+                .flatMap { it.days }.toSortedSet().toList()
+            if (days.isEmpty()) return
+            val dayNames = context.resources.getStringArray(R.array.schedule_day_names)
+
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.move_schedule_day)
+                .setItems(days.map { dayNames[it] }.toTypedArray()) { _, position ->
+                    val day = days[position]
+                    val message = if (destination.slots.isEmpty()) {
+                        R.string.move_schedule_day_all_day_message
+                    } else {
+                        R.string.move_schedule_day_message
+                    }
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(R.string.move_schedule_day_confirm_title)
+                        .setMessage(context.getString(message, dayNames[day]))
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.move_schedule_day_confirm) { _, _ ->
+                            repository.setContactScheduleGroupDay(context, contact, groupIndex, day, true)
+                            refreshGroups(contact)
+                        }
+                        .show()
+                }
+                .setNegativeButton(R.string.cancel, null)
                 .show()
         }
 
