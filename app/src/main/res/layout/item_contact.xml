@@ -156,6 +156,13 @@
                 android:textSize="12sp" />
 
             <TextView
+                android:id="@+id/tvQuotaRenewal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvDailyUsed"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

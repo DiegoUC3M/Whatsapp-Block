@@ -37,17 +37,21 @@ internal class QuotaClock(elapsedMillis: Long, wallMillis: Long) {
             var cursor = startMillis
             val end = startMillis + durationMs
             while (cursor < end) {
-                val instant = Instant.ofEpochMilli(cursor)
-                val local = instant.atZone(zone)
-                val nextHour = local.toLocalDateTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
-                    .toInstant(local.offset).toEpochMilli()
-                // An offset change can move the local clock before the next :00.
-                val transition = zone.rules.nextTransition(instant)?.instant?.toEpochMilli()
-                val stop = minOf(end, nextHour, transition ?: end)
+                val stop = minOf(end, nextLocalHourBoundary(cursor, zone))
                 result.add(UsageSlice(cursor, stop - cursor))
                 cursor = stop
             }
             return result
+        }
+
+        internal fun nextLocalHourBoundary(atMillis: Long, zone: ZoneId): Long {
+            val instant = Instant.ofEpochMilli(atMillis)
+            val local = instant.atZone(zone)
+            val nextHour = local.toLocalDateTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
+                .toInstant(local.offset).toEpochMilli()
+            // An offset change can move the local clock before the next :00.
+            val transition = zone.rules.nextTransition(instant)?.instant?.toEpochMilli()
+            return minOf(nextHour, transition ?: nextHour)
         }
     }
 }

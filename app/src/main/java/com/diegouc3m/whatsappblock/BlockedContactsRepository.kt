@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.time.ZoneId
 import java.util.Calendar
 
 /**
@@ -328,10 +329,10 @@ object BlockedContactsRepository {
      * The counter automatically resets to 0 when the clock hour changes
      * (e.g. going from 19:59 to 20:00).
      */
-    fun getContactQuotaUsedMs(context: Context, contact: String): Long {
+    fun getContactQuotaUsedMs(context: Context, contact: String, atMillis: Long = System.currentTimeMillis()): Long {
         val p = prefs(context)
         val storedStamp = p.getLong(KEY_PREFIX_QUOTA_HOUR_STAMP + contact, -1L)
-        if (storedStamp != currentHourStamp()) return 0L
+        if (storedStamp != currentHourStamp(atMillis)) return 0L
         return p.getLong(KEY_PREFIX_QUOTA_USED_MS + contact, 0L).coerceAtLeast(0L)
     }
 
@@ -381,8 +382,19 @@ object BlockedContactsRepository {
         return getContactQuotaUsedMs(context, contact) >= quotaMs
     }
 
-    /** Identifies the current local clock hour (changes exactly when minutes roll over to :00). */
-    private fun currentHourStamp(atMillis: Long = System.currentTimeMillis()): Long {
+    internal fun nextQuotaRenewal(atMillis: Long): Long {
+        val zone = ZoneId.systemDefault()
+        val stamp = currentHourStamp(atMillis)
+        var boundary = QuotaClock.nextLocalHourBoundary(atMillis, zone)
+        // A backward offset change can repeat the same local hour without resetting its quota.
+        while (currentHourStamp(boundary) == stamp) {
+            boundary = QuotaClock.nextLocalHourBoundary(boundary, zone)
+        }
+        return boundary
+    }
+
+    /** Identifies the local clock hour, including the day but not its UTC offset. */
+    private fun currentHourStamp(atMillis: Long): Long {
         val cal = java.util.Calendar.getInstance().apply { timeInMillis = atMillis }
         return cal.get(java.util.Calendar.YEAR) * 100_000L +
             cal.get(java.util.Calendar.DAY_OF_YEAR) * 100L +
