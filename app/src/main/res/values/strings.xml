@@ -81,6 +81,11 @@
     <string name="group_days_label">Días</string>
     <string name="add_weekdays">Añadir lunes a viernes</string>
     <string name="add_weekend">Añadir fin de semana</string>
+    <string name="move_schedule_day">Mover día aquí</string>
+    <string name="move_schedule_day_confirm_title">¿Mover día a este grupo?</string>
+    <string name="move_schedule_day_message">El %1$s dejará su grupo anterior y usará las franjas horarias de este grupo.</string>
+    <string name="move_schedule_day_all_day_message">El %1$s dejará su grupo anterior y el chat se bloqueará todo el día si se aplica este horario.</string>
+    <string name="move_schedule_day_confirm">Mover</string>
     <string name="group_all_day">Bloqueo todo el día</string>
     <string name="day_mon">Lun</string>
     <string name="day_tue">Mar</string>
@@ -89,6 +94,15 @@
     <string name="day_fri">Vie</string>
     <string name="day_sat">Sáb</string>
     <string name="day_sun">Dom</string>
+    <string-array name="schedule_day_names">
+        <item>lunes</item>
+        <item>martes</item>
+        <item>miércoles</item>
+        <item>jueves</item>
+        <item>viernes</item>
+        <item>sábado</item>
+        <item>domingo</item>
+    </string-array>
     <string name="disclosure_title">Acceso de accesibilidad para bloquear chats</string>
     <string name="disclosure_message">Pausa de Chats utiliza la API de accesibilidad para consultar el nombre del chat abierto y la estructura de su pantalla en WhatsApp y WhatsApp Business. Compara ese nombre con los chats que tú añades y ejecuta Atrás si se cumple el horario o se agotan los minutos que tú eliges.\n\nEn modo cuota, guarda el tiempo de uso del chat para aplicar el límite. Los nombres que añades, los ajustes y los contadores se guardan solo en este dispositivo. No lee ni guarda mensajes, fotos o notificaciones, no realiza capturas de pantalla y no envía ni comparte estos datos.\n\nLa función actúa solo con tu autorización y con WhatsApp visible. Puedes rechazarla, pausar todos los bloqueos o revocar la autorización desde esta pantalla. La política completa está disponible en Privacidad.\n\nSi aceptas, se abrirán los ajustes de Android para que decidas si activas Pausa de Chats.</string>
     <string name="disclosure_accept">Aceptar y abrir ajustes</string>

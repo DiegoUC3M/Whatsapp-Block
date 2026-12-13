@@ -1,7 +1,10 @@
 package com.diegouc3m.whatsappblock
 
 import android.content.Context
+import android.os.Looper
 import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.chip.Chip
@@ -13,7 +16,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -67,6 +72,63 @@ class MainActivityScheduleDayShortcutsTest {
             assertTrue(updatedRow.findViewById<Chip>(R.id.chipDay6).isChecked)
             assertFalse(updatedRow.findViewById<Chip>(R.id.chipAddWeekend).isEnabled)
         }
+    }
+
+    @Test
+    fun confirmingMoveTransfersOnlyTheSelectedDayAndPreservesBothGroupsSlots() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            val confirmation = selectDayToMove(list, groupIndex = 1, choice = 1)
+
+            assertEquals(listOf(firstGroup, secondGroup), repository.getContactScheduleGroups(context, name))
+            confirmation.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(
+                listOf(firstGroup.copy(days = setOf(0)), secondGroup.copy(days = setOf(2, 5))),
+                repository.getContactScheduleGroups(context, name)
+            )
+            relayoutGroups(list)
+            assertFalse(groupRow(list, 0).findViewById<Chip>(R.id.chipDay5).isChecked)
+            assertTrue(groupRow(list, 1).findViewById<Chip>(R.id.chipDay5).isChecked)
+        }
+    }
+
+    @Test
+    fun cancelingMoveToAllDayGroupLeavesTheScheduleUnchanged() {
+        val allDayGroup = secondGroup.copy(slots = emptyList())
+        repository.setContactScheduleGroups(context, name, listOf(firstGroup, allDayGroup))
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            val confirmation = selectDayToMove(list, groupIndex = 1, choice = 0)
+            val message = confirmation.findViewById<TextView>(android.R.id.message)
+            assertEquals(context.getString(R.string.move_schedule_day_all_day_message, "lunes"), message?.text)
+
+            confirmation.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertFalse(confirmation.isShowing)
+            assertEquals(listOf(firstGroup, allDayGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
+    fun moveActionOnlyAppearsWhenAnotherGroupHasAssignedDays() {
+        repository.setContactScheduleGroups(context, name, listOf(firstGroup, secondGroup.copy(days = emptySet())))
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            assertEquals(View.GONE, groupRow(list, 0).findViewById<Chip>(R.id.chipMoveDay).visibility)
+            assertEquals(View.VISIBLE, groupRow(list, 1).findViewById<Chip>(R.id.chipMoveDay).visibility)
+        }
+    }
+
+    private fun selectDayToMove(list: RecyclerView, groupIndex: Int, choice: Int): AlertDialog {
+        groupRow(list, groupIndex).findViewById<Chip>(R.id.chipMoveDay).performClick()
+        val picker = ShadowDialog.getLatestDialog() as AlertDialog
+        val days = picker.listView
+        assertEquals(listOf("lunes", "sábado"), (0 until days.count).map { days.adapter.getItem(it) })
+        days.performItemClick(null, choice, days.adapter.getItemId(choice))
+        return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
     private fun openSchedule(activity: MainActivity): RecyclerView {
