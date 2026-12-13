@@ -7,7 +7,7 @@ App Android independiente para limitar los chats que tú elijas en WhatsApp y Wh
 Escribe el nombre exacto mostrado en la cabecera del chat. Cada regla admite:
 
 - Bloqueo continuo o por días y franjas horarias.
-- Una cuota de 0 a 50 minutos por hora del reloj: al agotarla, vuelve atrás hasta la siguiente hora.
+- Una cuota de 0 a 50 minutos por hora del reloj: al agotarla, vuelve atrás hasta la siguiente hora. Si la cuota es mayor que cero, los ajustes de la regla muestran a qué hora se renueva.
 - Activación individual y borrado de la regla. El contador diario se muestra en modo cuota.
 
 La lista de chats muestra el tipo de bloqueo, los minutos permitidos por hora o si la regla está desactivada, sin abrir sus ajustes. Cada regla activa indica además si el chat está bloqueado o disponible en este momento (o si los bloqueos están en pausa), y se actualiza mientras la app está abierta.

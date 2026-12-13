@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock.ui
 
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.SeekBar
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,6 +26,7 @@ import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Date
 
 class ContactListAdapter(
     private val onDelete: (String) -> Unit,
@@ -387,7 +390,8 @@ class ContactListAdapter(
         private fun updateUsageCounters(contact: String) {
             val context = binding.root.context
             val repository = BlockedContactsRepository
-            val usedMs = repository.getContactQuotaUsedMs(context, contact)
+            val now = System.currentTimeMillis()
+            val usedMs = repository.getContactQuotaUsedMs(context, contact, now)
             binding.tvQuotaUsed.text = context.getString(
                 R.string.quota_used_label,
                 (usedMs / 60_000L).toInt(),
@@ -400,6 +404,12 @@ class ContactListAdapter(
                 (remainingSeconds / 60L).toInt(),
                 (remainingSeconds % 60L).toInt()
             )
+            val exhausted = quotaMs > 0L && usedMs >= quotaMs
+            binding.tvQuotaRenewal.isVisible = exhausted
+            if (exhausted) {
+                val renewal = DateFormat.getTimeFormat(context).format(Date(repository.nextQuotaRenewal(now)))
+                binding.tvQuotaRenewal.text = context.getString(R.string.quota_renewal_label, renewal)
+            }
             val dailyMs = repository.getContactDailyUsedMs(context, contact)
             binding.tvDailyUsed.text = context.getString(
                 R.string.daily_used_label,

@@ -2,6 +2,8 @@ package com.diegouc3m.whatsappblock
 
 import android.content.Context
 import android.os.Looper
+import android.os.SystemClock
+import android.text.format.DateFormat
 import android.view.View
 import android.widget.EditText
 import android.widget.SeekBar
@@ -10,6 +12,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.textfield.TextInputLayout
+import java.time.Instant
+import java.util.Date
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +31,7 @@ import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28])
+@Config(sdk = [28], instrumentedPackages = ["com.diegouc3m.whatsappblock"])
 @LooperMode(LooperMode.Mode.PAUSED)
 class MainActivityQuotaEditorTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -82,6 +87,74 @@ class MainActivityQuotaEditorTest {
             input(dialog).setText("3")
             save(dialog)
             assertRemaining(row, 1, 30)
+        }
+    }
+
+    @Test
+    fun exhaustedQuotaShowsMidnightRenewalAndHidesItWhenTheHourResets() {
+        withClock("UTC", "2026-01-04T23:59:58Z") {
+            repository.addContactQuotaUsage(context, name, originalQuota * 60_000L)
+            withExpandedRule { row ->
+                assertRenewal(row, "2026-01-05T00:00:00Z")
+
+                tickAt("2026-01-05T00:00:00Z")
+
+                assertEquals(View.GONE, row.findViewById<View>(R.id.tvQuotaRenewal).visibility)
+                assertRemaining(row, originalQuota, 0)
+            }
+        }
+    }
+
+    @Test
+    fun repeatedLocalHourDoesNotShowAnEarlierRenewal() {
+        withClock("America/New_York", "2026-11-01T05:59:58Z") {
+            repository.addContactQuotaUsage(context, name, originalQuota * 60_000L)
+            withExpandedRule { row ->
+                assertRenewal(row, "2026-11-01T07:00:00Z")
+
+                tickAt("2026-11-01T06:00:00Z")
+
+                assertRenewal(row, "2026-11-01T07:00:00Z")
+                assertRemaining(row, 0, 0)
+
+                tickAt("2026-11-01T07:00:00Z")
+
+                assertEquals(View.GONE, row.findViewById<View>(R.id.tvQuotaRenewal).visibility)
+            }
+        }
+    }
+
+    @Test
+    fun renewalCanOccurAtAnOffsetChangeBeforeTheNextLocalHourMark() {
+        withClock("Australia/Lord_Howe", "2026-10-03T15:29:58Z") {
+            repository.addContactQuotaUsage(context, name, originalQuota * 60_000L)
+            withExpandedRule { row ->
+                assertRenewal(row, "2026-10-03T15:30:00Z")
+
+                tickAt("2026-10-03T15:30:00Z")
+
+                assertEquals(View.GONE, row.findViewById<View>(R.id.tvQuotaRenewal).visibility)
+                assertRemaining(row, originalQuota, 0)
+            }
+        }
+    }
+
+    @Test
+    fun renewalIsHiddenForAnUnspentOrZeroMinuteQuota() {
+        repository.addContactQuotaUsage(context, name, 60_000L)
+        withExpandedRule { row ->
+            val renewal = row.findViewById<View>(R.id.tvQuotaRenewal)
+            assertEquals(View.GONE, renewal.visibility)
+
+            val spendQuota = openEditor(row)
+            input(spendQuota).setText("1")
+            save(spendQuota)
+            assertEquals(View.VISIBLE, renewal.visibility)
+
+            val zeroQuota = openEditor(row)
+            input(zeroQuota).setText("0")
+            save(zeroQuota)
+            assertEquals(View.GONE, renewal.visibility)
         }
     }
 
@@ -150,6 +223,29 @@ class MainActivityQuotaEditorTest {
             context.getString(R.string.quota_remaining_label, minutes, seconds),
             row.findViewById<TextView>(R.id.tvQuotaRemaining).text.toString()
         )
+    }
+
+    private fun withClock(zone: String, now: String, action: () -> Unit) {
+        val previousZone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone(zone))
+            SystemClock.setCurrentTimeMillis(Instant.parse(now).toEpochMilli())
+            action()
+        } finally {
+            TimeZone.setDefault(previousZone)
+        }
+    }
+
+    private fun assertRenewal(row: View, at: String) {
+        val renewal = row.findViewById<TextView>(R.id.tvQuotaRenewal)
+        val time = DateFormat.getTimeFormat(row.context).format(Date.from(Instant.parse(at)))
+        assertEquals(View.VISIBLE, renewal.visibility)
+        assertEquals(context.getString(R.string.quota_renewal_label, time), renewal.text.toString())
+    }
+
+    private fun tickAt(at: String) {
+        SystemClock.setCurrentTimeMillis(Instant.parse(at).toEpochMilli())
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
     }
 
     private fun assertQuota(row: View, minutes: Int) {
