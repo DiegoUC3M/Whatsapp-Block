@@ -87,6 +87,10 @@
     <string name="move_schedule_day_all_day_message">El %1$s dejará su grupo anterior y el chat se bloqueará todo el día si se aplica este horario.</string>
     <string name="move_schedule_day_confirm">Mover</string>
     <string name="group_all_day">Bloqueo todo el día</string>
+    <string name="copy_slots_button">Copiar franjas</string>
+    <string name="copy_slots_title">Copiar franjas de otro grupo</string>
+    <string name="copy_slots_source">%1$s\n%2$s</string>
+    <string name="copy_slots_no_days">Sin días asignados</string>
     <string name="day_mon">Lun</string>
     <string name="day_tue">Mar</string>
     <string name="day_wed">Mié</string>

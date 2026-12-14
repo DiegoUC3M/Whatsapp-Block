@@ -17,8 +17,8 @@ data class TimeSlot(
 ) {
     fun serialize(): String = String.format("%02d:%02d-%02d:%02d", startHour, startMinute, endHour, endMinute)
 
-    private val startMinutes: Int get() = startHour * 60 + startMinute
-    private val endMinutes: Int get() = endHour * 60 + endMinute
+    internal val startMinutes: Int get() = startHour * 60 + startMinute
+    internal val endMinutes: Int get() = endHour * 60 + endMinute
     internal val spansMidnight: Boolean get() = endMinutes < startMinutes
 
     internal fun includesOnStartDay(minute: Int): Boolean =
@@ -503,6 +503,26 @@ object BlockedContactsRepository {
     /** Adds a time slot to the group at [groupIndex]. */
     fun addContactScheduleGroupSlot(context: Context, contact: String, groupIndex: Int, slot: TimeSlot) {
         updateGroupSlots(context, contact, groupIndex) { it.add(slot) }
+    }
+
+    internal fun copyContactScheduleGroupSlots(
+        context: Context,
+        contact: String,
+        sourceIndex: Int,
+        targetIndex: Int
+    ) {
+        if (sourceIndex == targetIndex) return
+        val groups = getContactScheduleGroups(context, contact).toMutableList()
+        val source = groups.getOrNull(sourceIndex) ?: return
+        val target = groups.getOrNull(targetIndex) ?: return
+        if (source.slots.isEmpty()) return
+
+        val merged = (target.slots + source.slots)
+            .distinctBy { it.startMinutes to it.endMinutes }
+            .sortedBy { it.startMinutes }
+        if (merged == target.slots) return
+        groups[targetIndex] = target.copy(slots = merged)
+        setContactScheduleGroups(context, contact, groups)
     }
 
     /** Replaces the slot at [slotIndex] within the group at [groupIndex]. */
