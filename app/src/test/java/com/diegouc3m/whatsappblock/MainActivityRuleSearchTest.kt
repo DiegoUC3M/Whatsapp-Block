@@ -63,6 +63,44 @@ class MainActivityRuleSearchTest {
     }
 
     @Test
+    fun filtersIgnoringAccentsWithoutChangingSavedNames() {
+        val names = setOf("Familia López", "Grupo Jose\u0301", "Trabajo")
+        names.forEach { repository.addContact(context, it) }
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val search = activity.findViewById<EditText>(R.id.etRuleSearch)
+
+            search.setText("lopez")
+            assertRows(activity, "Familia López")
+
+            search.setText("  JOSE  ")
+            assertRows(activity, "Grupo Jose\u0301")
+
+            search.setText("trábajo")
+            assertRows(activity, "Trabajo")
+
+            assertEquals(names, repository.getBlockedContacts(context))
+        }
+    }
+
+    @Test
+    fun preservesLettersAndMarksInNonLatinNames() {
+        listOf("किरण", "करण", "민수", "민숙").forEach { repository.addContact(context, it) }
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val search = activity.findViewById<EditText>(R.id.etRuleSearch)
+
+            search.setText("किरण")
+            assertRows(activity, "किरण")
+
+            search.setText("민수")
+            assertRows(activity, "민수")
+        }
+    }
+
+    @Test
     fun addingRulesRefreshesTheFilteredListAndDistinguishesTheEmptyStates() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()
