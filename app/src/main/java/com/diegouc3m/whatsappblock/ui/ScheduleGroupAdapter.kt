@@ -20,6 +20,7 @@ class ScheduleGroupAdapter(
     private val onAddDays: (groupIndex: Int, days: IntRange) -> Unit,
     private val onMoveDay: (groupIndex: Int) -> Unit,
     private val onAddSlot: (groupIndex: Int) -> Unit,
+    private val onCopySlots: (groupIndex: Int) -> Unit,
     private val onEditSlot: (groupIndex: Int, slotIndex: Int, slot: TimeSlot) -> Unit,
     private val onDeleteSlot: (groupIndex: Int, slotIndex: Int) -> Unit,
     private val onDeleteGroup: (groupIndex: Int) -> Unit
@@ -93,6 +94,10 @@ class ScheduleGroupAdapter(
                 val gp = bindingAdapterPosition
                 if (gp != RecyclerView.NO_POSITION) onAddSlot(gp)
             }
+            binding.btnCopyGroupSlots.setOnClickListener {
+                val gp = bindingAdapterPosition
+                if (gp != RecyclerView.NO_POSITION) onCopySlots(gp)
+            }
             binding.btnDeleteGroup.setOnClickListener {
                 val gp = bindingAdapterPosition
                 if (gp != RecyclerView.NO_POSITION) onDeleteGroup(gp)
@@ -122,6 +127,9 @@ class ScheduleGroupAdapter(
             binding.chipMoveDay.isVisible = daysUsedByOthers.isNotEmpty()
 
             binding.tvGroupAllDay.isVisible = group.days.isNotEmpty() && group.slots.isEmpty()
+            binding.btnCopyGroupSlots.isVisible = groups.withIndex().any { (index, other) ->
+                index != bindingAdapterPosition && other.slots.isNotEmpty()
+            }
             slotAdapter.submitSlots(group.slots)
         }
     }

@@ -1,5 +1,6 @@
 package com.diegouc3m.whatsappblock.ui
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -10,13 +11,16 @@ import com.diegouc3m.whatsappblock.R
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.ItemScheduleSlotBinding
 
+internal fun TimeSlot.formatRange(context: Context): String =
+    context.getString(R.string.slot_time_range, startHour, startMinute, endHour, endMinute)
+
 class ScheduleSlotAdapter(
     private val onEdit: (Int, TimeSlot) -> Unit,
     private val onDelete: (Int) -> Unit
 ) : ListAdapter<IndexedValue<TimeSlot>, ScheduleSlotAdapter.ViewHolder>(SlotDiffCallback()) {
 
     fun submitSlots(slots: List<TimeSlot>) {
-        submitList(slots.withIndex().sortedBy { it.value.startHour * 60 + it.value.startMinute })
+        submitList(slots.withIndex().sortedBy { it.value.startMinutes })
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -51,9 +55,7 @@ class ScheduleSlotAdapter(
 
         fun bind(slot: TimeSlot) {
             val context = binding.root.context
-            val range = context.getString(
-                R.string.slot_time_range, slot.startHour, slot.startMinute, slot.endHour, slot.endMinute
-            )
+            val range = slot.formatRange(context)
             binding.btnEditSlot.text = range
             binding.btnEditSlot.contentDescription = context.getString(R.string.edit_slot_description, range)
             binding.tvSlotOvernight.isVisible = slot.spansMidnight

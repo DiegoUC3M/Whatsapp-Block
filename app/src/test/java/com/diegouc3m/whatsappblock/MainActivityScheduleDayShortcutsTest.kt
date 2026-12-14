@@ -122,6 +122,62 @@ class MainActivityScheduleDayShortcutsTest {
         }
     }
 
+    @Test
+    fun copyActionOnlyAppearsWhenAnotherGroupHasSlots() {
+        repository.setContactScheduleGroups(context, name, listOf(firstGroup, secondGroup.copy(slots = emptyList())))
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            assertEquals(View.GONE, groupRow(list, 0).findViewById<View>(R.id.btnCopyGroupSlots).visibility)
+            assertEquals(View.VISIBLE, groupRow(list, 1).findViewById<View>(R.id.btnCopyGroupSlots).visibility)
+        }
+    }
+
+    @Test
+    fun choosingCopySourceMergesOnlyItsSlotsAndRefreshesTarget() {
+        val target = secondGroup.copy(slots = emptyList())
+        val otherSource = ScheduleGroup(emptySet(), listOf(TimeSlot(14, 0, 16, 0), TimeSlot(7, 0, 9, 0)))
+        repository.setContactScheduleGroups(context, name, listOf(firstGroup, target, otherSource))
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            assertEquals(View.VISIBLE, groupRow(list, 1).findViewById<View>(R.id.tvGroupAllDay).visibility)
+
+            val dialog = openCopySlotsPicker(list, groupIndex = 1)
+            val choices = dialog.listView
+            assertEquals(
+                listOf("lunes, sábado\n09:00 – 17:00", "Sin días asignados\n07:00 – 09:00, 14:00 – 16:00"),
+                (0 until choices.count).map { choices.adapter.getItem(it) }
+            )
+            choices.performItemClick(null, 1, choices.adapter.getItemId(1))
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertFalse(dialog.isShowing)
+            assertEquals(
+                listOf(firstGroup, target.copy(slots = otherSource.slots.reversed()), otherSource),
+                repository.getContactScheduleGroups(context, name)
+            )
+            relayoutGroups(list)
+            assertEquals(View.GONE, groupRow(list, 1).findViewById<View>(R.id.tvGroupAllDay).visibility)
+        }
+    }
+
+    @Test
+    fun cancelingCopyLeavesGroupsUnchanged() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = openSchedule(controller.get())
+            val dialog = openCopySlotsPicker(list, groupIndex = 1)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertFalse(dialog.isShowing)
+            assertEquals(listOf(firstGroup, secondGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    private fun openCopySlotsPicker(list: RecyclerView, groupIndex: Int): AlertDialog {
+        groupRow(list, groupIndex).findViewById<View>(R.id.btnCopyGroupSlots).performClick()
+        return ShadowDialog.getLatestDialog() as AlertDialog
+    }
+
     private fun selectDayToMove(list: RecyclerView, groupIndex: Int, choice: Int): AlertDialog {
         groupRow(list, groupIndex).findViewById<Chip>(R.id.chipMoveDay).performClick()
         val picker = ShadowDialog.getLatestDialog() as AlertDialog

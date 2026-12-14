@@ -226,6 +226,7 @@ class ContactListAdapter(
                         refreshGroups(name)
                     }
                 },
+                onCopySlots = { groupIndex -> showCopySlotsPicker(name, groupIndex) },
                 onEditSlot = { groupIndex, slotIndex, slot ->
                     showScheduleSlotPicker(R.string.edit_slot_title, slot) { updatedSlot ->
                         BlockedContactsRepository.updateContactScheduleGroupSlot(
@@ -332,6 +333,36 @@ class ContactListAdapter(
                             refreshGroups(contact)
                         }
                         .show()
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun showCopySlotsPicker(contact: String, targetIndex: Int) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            val groups = repository.getContactScheduleGroups(context, contact)
+            if (targetIndex !in groups.indices) return
+            val sources = groups.withIndex().filter { (index, group) ->
+                index != targetIndex && group.slots.isNotEmpty()
+            }
+            if (sources.isEmpty()) return
+
+            val dayNames = context.resources.getStringArray(R.array.schedule_day_names)
+            val labels = sources.map { (_, group) ->
+                val days = if (group.days.isEmpty()) {
+                    context.getString(R.string.copy_slots_no_days)
+                } else {
+                    group.days.sorted().joinToString { dayNames[it] }
+                }
+                val slots = group.slots.sortedBy { it.startMinutes }.joinToString { it.formatRange(context) }
+                context.getString(R.string.copy_slots_source, days, slots)
+            }
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.copy_slots_title)
+                .setItems(labels.toTypedArray()) { _, position ->
+                    repository.copyContactScheduleGroupSlots(context, contact, sources[position].index, targetIndex)
+                    refreshGroups(contact)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
