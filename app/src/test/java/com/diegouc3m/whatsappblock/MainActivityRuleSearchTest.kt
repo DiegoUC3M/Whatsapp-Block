@@ -85,6 +85,22 @@ class MainActivityRuleSearchTest {
     }
 
     @Test
+    fun preservesLettersAndMarksInNonLatinNames() {
+        listOf("किरण", "करण", "민수", "민숙").forEach { repository.addContact(context, it) }
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val search = activity.findViewById<EditText>(R.id.etRuleSearch)
+
+            search.setText("किरण")
+            assertRows(activity, "किरण")
+
+            search.setText("민수")
+            assertRows(activity, "민수")
+        }
+    }
+
+    @Test
     fun addingRulesRefreshesTheFilteredListAndDistinguishesTheEmptyStates() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val activity = controller.get()

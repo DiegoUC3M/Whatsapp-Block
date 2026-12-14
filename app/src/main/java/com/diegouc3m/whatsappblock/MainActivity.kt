@@ -32,10 +32,13 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private companion object {
-        val combiningMarks = Regex("\\p{M}+")
+        val accentedLatin = Regex("(\\p{sc=Latin})\\p{M}+")
 
         fun String.withoutAccents(): String =
-            Normalizer.normalize(this, Normalizer.Form.NFD).replace(combiningMarks, "")
+            Normalizer.normalize(
+                Normalizer.normalize(this, Normalizer.Form.NFD).replace(accentedLatin, "$1"),
+                Normalizer.Form.NFC
+            )
     }
 
     class RuleListState : ViewModel() {
