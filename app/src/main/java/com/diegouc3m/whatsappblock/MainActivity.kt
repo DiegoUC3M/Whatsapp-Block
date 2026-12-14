@@ -26,10 +26,18 @@ import com.diegouc3m.whatsappblock.databinding.DialogRenameRuleBinding
 import com.diegouc3m.whatsappblock.ui.ContactListAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import java.text.Normalizer
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
+    private companion object {
+        val combiningMarks = Regex("\\p{M}+")
+
+        fun String.withoutAccents(): String =
+            Normalizer.normalize(this, Normalizer.Form.NFD).replace(combiningMarks, "")
+    }
+
     class RuleListState : ViewModel() {
         val expandedContacts = mutableSetOf<String>()
         var enabledFilter: Boolean? = null
@@ -243,13 +251,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshContactList() {
-        val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty()
+        val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty().withoutAccents()
         val enabledFilter = ruleListState.enabledFilter
         val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
         ruleListState.expandedContacts.retainAll(savedContacts)
         val contacts = savedContacts
             .filter {
-                it.contains(query, ignoreCase = true) &&
+                (query.isEmpty() || it.withoutAccents().contains(query, ignoreCase = true)) &&
                     (enabledFilter == null || BlockedContactsRepository.isContactBlockingEnabled(this, it) == enabledFilter)
             }
             .map { ContactListAdapter.ContactItem(name = it) }
