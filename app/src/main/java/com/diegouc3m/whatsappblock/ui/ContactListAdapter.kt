@@ -26,6 +26,7 @@ import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Calendar
 import java.util.Date
 
 class ContactListAdapter(
@@ -442,18 +443,27 @@ class ContactListAdapter(
                 binding.tvRuleSummary.setText(R.string.rule_summary_disabled)
                 return
             }
+            val blockMode = repository.getContactBlockMode(context, contact)
+            val scheduleEnabled = blockMode == BlockMode.SCHEDULE && repository.isContactScheduleEnabled(context, contact)
+            val groups = if (scheduleEnabled) {
+                scheduleGroups ?: repository.getContactScheduleGroups(context, contact)
+            } else {
+                emptyList()
+            }
             val state = when {
-                ConsentStore.hasConsent(context) && ConsentStore.isPaused(context) -> R.string.rule_state_paused
-                repository.isContactBlockedNow(context, contact) -> R.string.rule_state_blocked_now
-                else -> R.string.rule_state_allowed_now
+                ConsentStore.hasConsent(context) && ConsentStore.isPaused(context) ->
+                    context.getString(R.string.rule_state_paused)
+                scheduleEnabled -> formatScheduleState(groups, Calendar.getInstance())
+                repository.isContactBlockedNow(context, contact) ->
+                    context.getString(R.string.rule_state_blocked_now)
+                else -> context.getString(R.string.rule_state_allowed_now)
             }
             val rule = when {
-                repository.getContactBlockMode(context, contact) == BlockMode.QUOTA ->
+                blockMode == BlockMode.QUOTA ->
                     context.getString(R.string.quota_minutes_label, repository.getContactQuotaMinutes(context, contact))
-                !repository.isContactScheduleEnabled(context, contact) ->
+                !scheduleEnabled ->
                     context.getString(R.string.rule_summary_permanent)
                 else -> {
-                    val groups = scheduleGroups ?: repository.getContactScheduleGroups(context, contact)
                     val summary = when {
                         groups.isEmpty() -> R.string.rule_summary_permanent
                         groups.all { it.days.isEmpty() } -> R.string.rule_summary_schedule_no_days
@@ -462,7 +472,43 @@ class ContactListAdapter(
                     context.getString(summary)
                 }
             }
-            binding.tvRuleSummary.text = context.getString(R.string.rule_summary_with_state, rule, context.getString(state))
+            binding.tvRuleSummary.text = context.getString(R.string.rule_summary_with_state, rule, state)
+        }
+
+        private fun formatScheduleState(groups: List<ScheduleGroup>, now: Calendar): String {
+            val context = binding.root.context
+            val blocked = ScheduleGroup.isActiveAt(groups, now)
+            val transition = ScheduleGroup.nextStateChange(groups, now)
+                ?: return context.getString(
+                    if (blocked) R.string.rule_state_blocked_now else R.string.rule_state_allowed_now
+                )
+            val time = DateFormat.getTimeFormat(context).format(
+                Calendar.getInstance().apply {
+                    set(2026, Calendar.JANUARY, 1, transition.hour, transition.minute, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.time
+            )
+            return when (transition.dayOffset) {
+                0 -> context.getString(
+                    if (blocked) R.string.rule_state_blocked_until_today
+                    else R.string.rule_state_allowed_until_today,
+                    time
+                )
+                1 -> context.getString(
+                    if (blocked) R.string.rule_state_blocked_until_tomorrow
+                    else R.string.rule_state_allowed_until_tomorrow,
+                    time
+                )
+                else -> {
+                    val dayName = context.resources.getStringArray(R.array.schedule_day_names)[transition.dayOfWeek]
+                    context.getString(
+                        if (blocked) R.string.rule_state_blocked_until_day
+                        else R.string.rule_state_allowed_until_day,
+                        dayName,
+                        time
+                    )
+                }
+            }
         }
 
         private fun updateUsageCounters(contact: String) {
