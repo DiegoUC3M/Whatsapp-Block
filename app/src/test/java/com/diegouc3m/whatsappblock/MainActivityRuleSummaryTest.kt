@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock
 
 import android.content.Context
 import android.os.Looper
+import android.text.format.DateFormat
 import android.view.KeyEvent
 import android.view.View
 import android.widget.SeekBar
@@ -20,6 +21,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -131,6 +133,98 @@ class MainActivityRuleSummaryTest {
             assertEquals(withState(quota, R.string.rule_state_paused), summary(layoutContacts(activity).getChildAt(0)))
         }
     }
+
+    @Test
+    fun scheduleSummaryShowsNextStateTransitionForTodayTomorrowAndLaterDay() {
+        val now = Calendar.getInstance()
+        val today = (now.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + ScheduleGroup.DAY_COUNT) % ScheduleGroup.DAY_COUNT
+        val tomorrow = (today + 1) % ScheduleGroup.DAY_COUNT
+        val inTwoDays = (today + 2) % ScheduleGroup.DAY_COUNT
+        val dayNames = context.resources.getStringArray(R.array.schedule_day_names)
+        val midnight = formatTime(0, 0)
+        val scheduled = context.getString(R.string.rule_summary_scheduled)
+
+        repository.clearAll(context)
+        repository.addContact(context, "1-BloqueadoMañana")
+        repository.setContactScheduleEnabled(context, "1-BloqueadoMañana", true)
+        repository.setContactScheduleGroups(context, "1-BloqueadoMañana", listOf(ScheduleGroup(setOf(today), emptyList())))
+
+        repository.addContact(context, "2-DisponibleMañana")
+        repository.setContactScheduleEnabled(context, "2-DisponibleMañana", true)
+        repository.setContactScheduleGroups(context, "2-DisponibleMañana", listOf(ScheduleGroup(setOf(tomorrow), emptyList())))
+
+        repository.addContact(context, "3-BloqueadoOtroDia")
+        repository.setContactScheduleEnabled(context, "3-BloqueadoOtroDia", true)
+        repository.setContactScheduleGroups(context, "3-BloqueadoOtroDia", listOf(ScheduleGroup(setOf(today, tomorrow), emptyList())))
+
+        repository.addContact(context, "4-DisponibleOtroDia")
+        repository.setContactScheduleEnabled(context, "4-DisponibleOtroDia", true)
+        repository.setContactScheduleGroups(context, "4-DisponibleOtroDia", listOf(ScheduleGroup(setOf(inTwoDays), emptyList())))
+
+        val nowMinute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val canTestToday = nowMinute < 23 * 60 + 59
+        if (canTestToday) {
+            repository.addContact(context, "5-BloqueadoHoy")
+            repository.setContactScheduleEnabled(context, "5-BloqueadoHoy", true)
+            repository.setContactScheduleGroups(context, "5-BloqueadoHoy", listOf(ScheduleGroup(setOf(today), listOf(TimeSlot(0, 0, 23, 58)))))
+
+            repository.addContact(context, "6-DisponibleHoy")
+            repository.setContactScheduleEnabled(context, "6-DisponibleHoy", true)
+            repository.setContactScheduleGroups(context, "6-DisponibleHoy", listOf(ScheduleGroup(setOf(today), listOf(TimeSlot(23, 59, 23, 59)))))
+        }
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val list = layoutContacts(controller.get())
+            val expected = mutableListOf(
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    scheduled,
+                    context.getString(R.string.rule_state_blocked_until_tomorrow, midnight)
+                ),
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    scheduled,
+                    context.getString(R.string.rule_state_allowed_until_tomorrow, midnight)
+                ),
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    scheduled,
+                    context.getString(R.string.rule_state_blocked_until_day, dayNames[inTwoDays], midnight)
+                ),
+                context.getString(
+                    R.string.rule_summary_with_state,
+                    scheduled,
+                    context.getString(R.string.rule_state_allowed_until_day, dayNames[inTwoDays], midnight)
+                )
+            )
+            if (canTestToday) {
+                val endOfDay = formatTime(23, 59)
+                expected.add(
+                    context.getString(
+                        R.string.rule_summary_with_state,
+                        scheduled,
+                        context.getString(R.string.rule_state_blocked_until_today, endOfDay)
+                    )
+                )
+                expected.add(
+                    context.getString(
+                        R.string.rule_summary_with_state,
+                        scheduled,
+                        context.getString(R.string.rule_state_allowed_until_today, endOfDay)
+                    )
+                )
+            }
+            assertEquals(expected, (0 until list.childCount).map { summary(list.getChildAt(it)) })
+        }
+    }
+
+    private fun formatTime(hour: Int, minute: Int): String =
+        DateFormat.getTimeFormat(context).format(
+            Calendar.getInstance().apply {
+                set(2026, Calendar.JANUARY, 1, hour, minute, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.time
+        )
 
     private fun layoutContacts(activity: MainActivity): RecyclerView {
         val list = activity.findViewById<RecyclerView>(R.id.rvContacts)

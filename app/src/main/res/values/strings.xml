@@ -46,7 +46,13 @@
     <string name="rule_summary_schedule_no_days">Horario sin días seleccionados</string>
     <string name="rule_summary_with_state">%1$s · %2$s</string>
     <string name="rule_state_blocked_now">bloqueado ahora</string>
+    <string name="rule_state_blocked_until_today">bloqueado hasta las %1$s</string>
+    <string name="rule_state_blocked_until_tomorrow">bloqueado hasta mañana a las %1$s</string>
+    <string name="rule_state_blocked_until_day">bloqueado hasta el %1$s a las %2$s</string>
     <string name="rule_state_allowed_now">disponible ahora</string>
+    <string name="rule_state_allowed_until_today">disponible hasta las %1$s</string>
+    <string name="rule_state_allowed_until_tomorrow">disponible hasta mañana a las %1$s</string>
+    <string name="rule_state_allowed_until_day">disponible hasta el %1$s a las %2$s</string>
     <string name="rule_state_paused">bloqueos en pausa</string>
     <string name="block_mode_schedule">Horario / permanente</string>
     <string name="block_mode_quota">Minutos por hora</string>

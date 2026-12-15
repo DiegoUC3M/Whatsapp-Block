@@ -61,6 +61,13 @@ data class ScheduleGroup(
         return "$daysPart$DAY_SLOT_SEPARATOR$slotsPart"
     }
 
+    internal data class Transition(
+        val dayOffset: Int,
+        val dayOfWeek: Int,
+        val hour: Int,
+        val minute: Int
+    )
+
     companion object {
         const val DAY_SEPARATOR = ","
         const val SLOT_SEPARATOR = "|"
@@ -68,6 +75,7 @@ data class ScheduleGroup(
 
         /** Number of weekdays. Index 0 = Monday … 6 = Sunday. */
         const val DAY_COUNT = 7
+        private const val MINUTES_PER_DAY = 24 * 60
 
         fun deserialize(s: String): ScheduleGroup {
             val parts = s.split(DAY_SLOT_SEPARATOR, limit = 2)
@@ -94,18 +102,63 @@ data class ScheduleGroup(
 
         internal fun isActiveAt(groups: List<ScheduleGroup>, now: Calendar): Boolean {
             if (groups.isEmpty()) return true
-
-            val today = (now.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + DAY_COUNT) % DAY_COUNT
-            val yesterday = (today + DAY_COUNT - 1) % DAY_COUNT
+            val today = weekdayIndex(now)
             val minute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            return isActiveAt(groups, today, minute)
+        }
 
-            val todayGroup = groups.firstOrNull { today in it.days }
+        internal fun nextStateChange(groups: List<ScheduleGroup>, now: Calendar): Transition? {
+            if (groups.isEmpty() || groups.all { it.days.isEmpty() }) return null
+            val today = weekdayIndex(now)
+            val currentMinute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val activeNow = isActiveAt(groups, today, currentMinute)
+
+            for (dayOffset in 0..DAY_COUNT) {
+                val day = (today + dayOffset) % DAY_COUNT
+                for (minute in candidateMinutes(groups, day)) {
+                    if (dayOffset == 0 && minute <= currentMinute) continue
+                    if (dayOffset == DAY_COUNT && minute >= currentMinute) break
+                    if (isActiveAt(groups, day, minute) != activeNow) {
+                        return Transition(dayOffset, day, minute / 60, minute % 60)
+                    }
+                }
+            }
+            return null
+        }
+
+        private fun weekdayIndex(now: Calendar): Int =
+            (now.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + DAY_COUNT) % DAY_COUNT
+
+        private fun isActiveAt(groups: List<ScheduleGroup>, day: Int, minute: Int): Boolean {
+            if (groups.isEmpty()) return true
+            val yesterday = (day + DAY_COUNT - 1) % DAY_COUNT
+
+            val todayGroup = groups.firstOrNull { day in it.days }
             if (todayGroup != null &&
                 (todayGroup.slots.isEmpty() || todayGroup.slots.any { it.includesOnStartDay(minute) })
             ) return true
 
             val yesterdayGroup = groups.firstOrNull { yesterday in it.days }
             return yesterdayGroup?.slots?.any { it.includesOnFollowingDay(minute) } == true
+        }
+
+        private fun candidateMinutes(groups: List<ScheduleGroup>, day: Int): List<Int> {
+            val minutes = sortedSetOf(0)
+            val yesterday = (day + DAY_COUNT - 1) % DAY_COUNT
+            groups.firstOrNull { day in it.days }?.slots?.forEach { slot ->
+                if (slot.startMinutes in 0 until MINUTES_PER_DAY) {
+                    minutes.add(slot.startMinutes)
+                }
+                if (!slot.spansMidnight && slot.endMinutes + 1 in 0 until MINUTES_PER_DAY) {
+                    minutes.add(slot.endMinutes + 1)
+                }
+            }
+            groups.firstOrNull { yesterday in it.days }?.slots?.forEach { slot ->
+                if (slot.spansMidnight && slot.endMinutes + 1 in 0 until MINUTES_PER_DAY) {
+                    minutes.add(slot.endMinutes + 1)
+                }
+            }
+            return minutes.toList()
         }
     }
 }
