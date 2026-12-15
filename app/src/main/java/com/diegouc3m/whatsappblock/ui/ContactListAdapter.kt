@@ -295,12 +295,25 @@ class ContactListAdapter(
             end.hour = slot.endHour
             end.minute = slot.endMinute
 
+            fun selectedSlot() = TimeSlot(start.hour, start.minute, end.hour, end.minute)
+            fun updateDuration() {
+                val duration = selectedSlot().durationMinutes
+                editor.tvSlotDuration.text = when {
+                    duration < 60 -> context.getString(R.string.slot_duration_minutes, duration)
+                    duration % 60 == 0 -> context.getString(R.string.slot_duration_hours, duration / 60)
+                    else -> context.getString(R.string.slot_duration_hours_minutes, duration / 60, duration % 60)
+                }
+            }
+            start.setOnTimeChangedListener(::updateDuration)
+            end.setOnTimeChangedListener(::updateDuration)
+            updateDuration()
+
             dialog.setTitle(title)
                 .setView(editor.root)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save_slot) { _, _ ->
                     editor.root.findFocus()?.clearFocus()
-                    onSave(TimeSlot(start.hour, start.minute, end.hour, end.minute))
+                    onSave(selectedSlot())
                 }
                 .show()
         }

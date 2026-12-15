@@ -42,4 +42,9 @@ internal class ScheduleTimePicker(context: Context, attrs: AttributeSet) : Linea
         setFormatter { String.format(Locale.getDefault(), "%02d", it) }
         contentDescription = context.getString(label)
     }
+
+    fun setOnTimeChangedListener(listener: () -> Unit) {
+        hours.setOnValueChangedListener { _, _, _ -> listener() }
+        minutes.setOnValueChangedListener { _, _, _ -> listener() }
+    }
 }

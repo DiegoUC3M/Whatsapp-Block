@@ -45,6 +45,36 @@ class MainActivityScheduleSlotTest {
     }
 
     @Test
+    fun showsFullDayDurationWhenAddingTheDefaultSlot() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            assertEquals("Duración del bloqueo: 24 h", durationText(dialog))
+        }
+    }
+
+    @Test
+    fun previewsInclusiveDurationWhenChangingAnEndpointToOvernight() {
+        val sameMinute = TimeSlot(22, 45, 22, 45)
+        val group = originalGroup.copy(slots = listOf(sameMinute))
+        repository.setContactScheduleGroups(context, name, listOf(group))
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openEditor(controller.get())
+            assertEquals("Duración del bloqueo: 1 min", durationText(dialog))
+            val end = dialog.findViewById<ScheduleTimePicker>(R.id.slotEndTime)!!
+            shadowOf(Looper.getMainLooper()).idle()
+            end.descendants.filterIsInstance<EditText>().first { it.text.toString() == "22" }.apply {
+                assertTrue(requestFocus())
+                setText("06")
+                clearFocus()
+            }
+
+            assertEquals("Duración del bloqueo: 8 h 01 min", durationText(dialog))
+            assertEquals(listOf(group), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
     fun cancelDiscardsBothEndpointEdits() {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val dialog = openEditor(controller.get())
@@ -263,6 +293,9 @@ class MainActivityScheduleSlotTest {
 
     private fun slotRow(slots: RecyclerView, index: Int): View =
         slots.findViewHolderForAdapterPosition(index)!!.itemView
+
+    private fun durationText(dialog: AlertDialog): String =
+        dialog.findViewById<TextView>(R.id.tvSlotDuration)!!.text.toString()
 
     private fun assertOvernightHint(dialog: AlertDialog) {
         val hint = dialog.findViewById<TextView>(R.id.tvSlotOvernightHint)!!
