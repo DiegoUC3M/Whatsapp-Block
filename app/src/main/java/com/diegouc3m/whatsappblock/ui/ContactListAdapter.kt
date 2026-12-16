@@ -21,6 +21,7 @@ import com.diegouc3m.whatsappblock.BlockedContactsRepository
 import com.diegouc3m.whatsappblock.BlockMode
 import com.diegouc3m.whatsappblock.ConsentStore
 import com.diegouc3m.whatsappblock.ScheduleGroup
+import com.diegouc3m.whatsappblock.SchedulePreset
 import com.diegouc3m.whatsappblock.TimeSlot
 import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
@@ -247,6 +248,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.addContactScheduleGroup(context, name)
                 refreshGroups(name)
             }
+            binding.btnSchedulePresets.setOnClickListener { showSchedulePresetsPicker(name) }
         }
 
         private fun showQuotaEditor(contact: String) {
@@ -377,6 +379,43 @@ class ContactListAdapter(
                 .setItems(labels.toTypedArray()) { _, position ->
                     repository.copyContactScheduleGroupSlots(context, contact, sources[position].index, targetIndex)
                     refreshGroups(contact)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun showSchedulePresetsPicker(contact: String) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            val presets = SchedulePreset.entries
+            val labels = presets.map { preset ->
+                context.getString(
+                    R.string.schedule_preset_option,
+                    context.getString(preset.nameRes),
+                    context.getString(preset.descriptionRes)
+                )
+            }
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.schedule_presets_title)
+                .setItems(labels.toTypedArray()) { _, position ->
+                    val preset = presets[position]
+                    val applyPreset = {
+                        repository.setContactScheduleGroups(context, contact, preset.toScheduleGroups())
+                        refreshGroups(contact)
+                    }
+                    if (repository.getContactScheduleGroups(context, contact).isEmpty()) {
+                        applyPreset()
+                    } else {
+                        MaterialAlertDialogBuilder(context)
+                            .setTitle(R.string.replace_schedule_title)
+                            .setMessage(context.getString(
+                                R.string.replace_schedule_message,
+                                context.getString(preset.nameRes)
+                            ))
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.btn_replace_schedule) { _, _ -> applyPreset() }
+                            .show()
+                    }
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
