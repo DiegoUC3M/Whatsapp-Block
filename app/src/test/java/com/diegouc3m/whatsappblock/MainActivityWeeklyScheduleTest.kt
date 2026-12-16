@@ -67,6 +67,23 @@ class MainActivityWeeklyScheduleTest {
         }
     }
 
+    @Test
+    fun disabledRuleShowsNoticeAboveItsSavedSchedule() {
+        repository.setContactBlockingEnabled(context, name, false)
+        repository.setContactScheduleGroups(context, name, listOf(ScheduleGroup(setOf(6), emptyList())))
+
+        withWeeklyDialog { dialog ->
+            val days = context.resources.getStringArray(R.array.schedule_day_names)
+            assertEquals(
+                listOf(context.getString(R.string.weekly_schedule_rule_disabled), "") +
+                    days.mapIndexed { day, label ->
+                        "$label: " + if (day == 6) "00:00–24:00" else "Sin bloqueo"
+                    },
+                summaryLines(dialog)
+            )
+        }
+    }
+
     private fun withWeeklyDialog(check: (AlertDialog) -> Unit) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
             val list = controller.get().findViewById<RecyclerView>(R.id.rvContacts)

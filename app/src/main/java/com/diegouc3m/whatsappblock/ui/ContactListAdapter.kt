@@ -444,10 +444,15 @@ class ContactListAdapter(
                 }
                 context.getString(R.string.weekly_schedule_day, dayNames[day], times)
             }.joinToString("\n")
+            val message = if (BlockedContactsRepository.isContactBlockingEnabled(context, contact)) {
+                summary
+            } else {
+                context.getString(R.string.weekly_schedule_rule_disabled) + "\n\n" + summary
+            }
 
             MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.weekly_schedule_title)
-                .setMessage(summary)
+                .setMessage(message)
                 .setPositiveButton(R.string.weekly_schedule_close, null)
                 .show()
         }
