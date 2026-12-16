@@ -23,6 +23,7 @@ import com.diegouc3m.whatsappblock.ConsentStore
 import com.diegouc3m.whatsappblock.ScheduleGroup
 import com.diegouc3m.whatsappblock.SchedulePreset
 import com.diegouc3m.whatsappblock.TimeSlot
+import com.diegouc3m.whatsappblock.WeeklyScheduleOverview
 import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
@@ -249,6 +250,7 @@ class ContactListAdapter(
                 refreshGroups(name)
             }
             binding.btnSchedulePresets.setOnClickListener { showSchedulePresetsPicker(name) }
+            binding.btnWeeklySchedule.setOnClickListener { showWeeklySchedule(name) }
         }
 
         private fun showQuotaEditor(contact: String) {
@@ -418,6 +420,35 @@ class ContactListAdapter(
                     }
                 }
                 .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun showWeeklySchedule(contact: String) {
+            val context = binding.root.context
+            val dayNames = context.resources.getStringArray(R.array.schedule_day_names)
+            val groups = BlockedContactsRepository.getContactScheduleGroups(context, contact)
+            fun formatTime(minute: Int): String =
+                context.getString(R.string.weekly_schedule_time, minute / 60, minute % 60)
+
+            val summary = WeeklyScheduleOverview.blockedIntervalsByDay(groups).mapIndexed { day, intervals ->
+                val times = if (intervals.isEmpty()) {
+                    context.getString(R.string.weekly_schedule_unblocked)
+                } else {
+                    intervals.joinToString { interval ->
+                        context.getString(
+                            R.string.weekly_schedule_interval,
+                            formatTime(interval.startMinute),
+                            formatTime(interval.endMinuteExclusive)
+                        )
+                    }
+                }
+                context.getString(R.string.weekly_schedule_day, dayNames[day], times)
+            }.joinToString("\n")
+
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.weekly_schedule_title)
+                .setMessage(summary)
+                .setPositiveButton(R.string.weekly_schedule_close, null)
                 .show()
         }
 

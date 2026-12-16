@@ -75,7 +75,7 @@ data class ScheduleGroup(
 
         /** Number of weekdays. Index 0 = Monday … 6 = Sunday. */
         const val DAY_COUNT = 7
-        private const val MINUTES_PER_DAY = 24 * 60
+        internal const val MINUTES_PER_DAY = 24 * 60
 
         fun deserialize(s: String): ScheduleGroup {
             val parts = s.split(DAY_SLOT_SEPARATOR, limit = 2)
@@ -129,7 +129,7 @@ data class ScheduleGroup(
         private fun weekdayIndex(now: Calendar): Int =
             (now.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + DAY_COUNT) % DAY_COUNT
 
-        private fun isActiveAt(groups: List<ScheduleGroup>, day: Int, minute: Int): Boolean {
+        internal fun isActiveAt(groups: List<ScheduleGroup>, day: Int, minute: Int): Boolean {
             if (groups.isEmpty()) return true
             val yesterday = (day + DAY_COUNT - 1) % DAY_COUNT
 
@@ -142,7 +142,7 @@ data class ScheduleGroup(
             return yesterdayGroup?.slots?.any { it.includesOnFollowingDay(minute) } == true
         }
 
-        private fun candidateMinutes(groups: List<ScheduleGroup>, day: Int): List<Int> {
+        internal fun candidateMinutes(groups: List<ScheduleGroup>, day: Int): List<Int> {
             val minutes = sortedSetOf(0)
             val yesterday = (day + DAY_COUNT - 1) % DAY_COUNT
             groups.firstOrNull { day in it.days }?.slots?.forEach { slot ->
