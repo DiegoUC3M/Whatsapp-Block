@@ -98,6 +98,14 @@
     <string name="replace_schedule_title">¿Reemplazar el horario actual?</string>
     <string name="replace_schedule_message">Se sustituirán los grupos y franjas actuales de este chat por la plantilla «%1$s».</string>
     <string name="btn_replace_schedule">Reemplazar</string>
+    <string name="btn_weekly_schedule">Ver semana</string>
+    <string name="weekly_schedule_title">Horario semanal de bloqueo</string>
+    <string name="weekly_schedule_day">%1$s: %2$s</string>
+    <string name="weekly_schedule_unblocked">Sin bloqueo</string>
+    <string name="weekly_schedule_rule_disabled">Regla desactivada: este horario no se aplica hasta que la actives.</string>
+    <string name="weekly_schedule_interval">%1$s–%2$s</string>
+    <string name="weekly_schedule_time">%1$02d:%2$02d</string>
+    <string name="weekly_schedule_close">Cerrar</string>
     <string name="delete_group">Borrar grupo de días</string>
     <string name="delete_group_title">¿Borrar el último grupo de días?</string>
     <string name="delete_last_group_message">Sin grupos de días, el bloqueo de este chat será permanente.</string>

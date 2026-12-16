@@ -226,6 +226,15 @@
                 android:text="@string/btn_schedule_presets"
                 android:textSize="12sp"
                 style="?attr/materialButtonOutlinedStyle" />
+
+            <Button
+                android:id="@+id/btnWeeklySchedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/btn_weekly_schedule"
+                android:textSize="12sp"
+                style="?attr/materialButtonOutlinedStyle" />
         </LinearLayout>
         </LinearLayout>
     </LinearLayout>
