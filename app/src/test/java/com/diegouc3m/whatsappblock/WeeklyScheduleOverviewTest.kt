@@ -2,6 +2,8 @@ package com.diegouc3m.whatsappblock
 
 import com.diegouc3m.whatsappblock.WeeklyScheduleOverview.Interval
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WeeklyScheduleOverviewTest {
@@ -56,6 +58,44 @@ class WeeklyScheduleOverviewTest {
         val week = overview(listOf(ScheduleGroup(emptySet(), listOf(TimeSlot(22, 0, 7, 0)))))
 
         assertEquals(List(7) { emptyList<Interval>() }, week)
+    }
+
+    @Test
+    fun overlapExcludesTheEditedSlotButIncludesSharedEndMinutes() {
+        val slot = TimeSlot(9, 0, 10, 0)
+        val groups = listOf(ScheduleGroup(setOf(0), listOf(slot)))
+
+        assertFalse(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, 0, slot))
+        assertTrue(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, null, slot))
+        assertTrue(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, null, TimeSlot(10, 0, 11, 0)))
+        assertFalse(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, null, TimeSlot(10, 1, 11, 0)))
+    }
+
+    @Test
+    fun overlapIncludesOvernightSpillInBothDirectionsAcrossTheWeekBoundary() {
+        val sundayNight = TimeSlot(22, 0, 6, 0)
+        val mondayMorning = TimeSlot(6, 0, 9, 0)
+        val groups = listOf(
+            ScheduleGroup(setOf(6), listOf(sundayNight)),
+            ScheduleGroup(setOf(0), listOf(mondayMorning))
+        )
+
+        assertTrue(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, 0, sundayNight))
+        assertTrue(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 1, 0, mondayMorning))
+    }
+
+    @Test
+    fun overlapsAnAllDayBlockButDoesNotTreatTheTargetGroupAsAllDay() {
+        val mondayNight = TimeSlot(22, 0, 6, 0)
+        val groups = listOf(
+            ScheduleGroup(setOf(0), emptyList()),
+            ScheduleGroup(setOf(1), emptyList()),
+            ScheduleGroup(emptySet(), emptyList())
+        )
+
+        assertFalse(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, null, TimeSlot(9, 0, 10, 0)))
+        assertTrue(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 0, null, mondayNight))
+        assertFalse(WeeklyScheduleOverview.slotOverlapsSchedule(groups, 2, null, mondayNight))
     }
 
     private fun overview(groups: List<ScheduleGroup>) = WeeklyScheduleOverview.blockedIntervalsByDay(groups)

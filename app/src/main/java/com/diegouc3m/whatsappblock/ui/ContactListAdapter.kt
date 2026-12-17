@@ -224,14 +224,14 @@ class ContactListAdapter(
                 },
                 onMoveDay = { groupIndex -> showMoveDayPicker(name, groupIndex) },
                 onAddSlot = { groupIndex ->
-                    showScheduleSlotPicker(R.string.btn_add_slot, TimeSlot(0, 0, 23, 59)) { slot ->
+                    showScheduleSlotPicker(name, groupIndex, null, R.string.btn_add_slot, TimeSlot(0, 0, 23, 59)) { slot ->
                         BlockedContactsRepository.addContactScheduleGroupSlot(context, name, groupIndex, slot)
                         refreshGroups(name)
                     }
                 },
                 onCopySlots = { groupIndex -> showCopySlotsPicker(name, groupIndex) },
                 onEditSlot = { groupIndex, slotIndex, slot ->
-                    showScheduleSlotPicker(R.string.edit_slot_title, slot) { updatedSlot ->
+                    showScheduleSlotPicker(name, groupIndex, slotIndex, R.string.edit_slot_title, slot) { updatedSlot ->
                         BlockedContactsRepository.updateContactScheduleGroupSlot(
                             context, name, groupIndex, slotIndex, updatedSlot
                         )
@@ -289,8 +289,16 @@ class ContactListAdapter(
             }
         }
 
-        private fun showScheduleSlotPicker(@StringRes title: Int, slot: TimeSlot, onSave: (TimeSlot) -> Unit) {
+        private fun showScheduleSlotPicker(
+            contact: String,
+            groupIndex: Int,
+            slotIndex: Int?,
+            @StringRes title: Int,
+            slot: TimeSlot,
+            onSave: (TimeSlot) -> Unit
+        ) {
             val context = binding.root.context
+            val groups = BlockedContactsRepository.getContactScheduleGroups(context, contact)
             val dialog = MaterialAlertDialogBuilder(context)
             val editor = DialogEditScheduleSlotBinding.inflate(LayoutInflater.from(dialog.context))
             val start = editor.slotStartTime
@@ -301,17 +309,24 @@ class ContactListAdapter(
             end.minute = slot.endMinute
 
             fun selectedSlot() = TimeSlot(start.hour, start.minute, end.hour, end.minute)
-            fun updateDuration() {
-                val duration = selectedSlot().durationMinutes
+            fun updatePreview() {
+                val selected = selectedSlot()
+                val duration = selected.durationMinutes
                 editor.tvSlotDuration.text = when {
                     duration < 60 -> context.getString(R.string.slot_duration_minutes, duration)
                     duration % 60 == 0 -> context.getString(R.string.slot_duration_hours, duration / 60)
                     else -> context.getString(R.string.slot_duration_hours_minutes, duration / 60, duration % 60)
                 }
+                editor.tvSlotOverlap.visibility =
+                    if (WeeklyScheduleOverview.slotOverlapsSchedule(groups, groupIndex, slotIndex, selected)) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
             }
-            start.setOnTimeChangedListener(::updateDuration)
-            end.setOnTimeChangedListener(::updateDuration)
-            updateDuration()
+            start.setOnTimeChangedListener(::updatePreview)
+            end.setOnTimeChangedListener(::updatePreview)
+            updatePreview()
 
             dialog.setTitle(title)
                 .setView(editor.root)
