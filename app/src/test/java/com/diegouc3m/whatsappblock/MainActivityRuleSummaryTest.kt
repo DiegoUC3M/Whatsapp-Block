@@ -2,6 +2,7 @@ package com.diegouc3m.whatsappblock
 
 import android.content.Context
 import android.os.Looper
+import android.os.SystemClock
 import android.text.format.DateFormat
 import android.view.KeyEvent
 import android.view.View
@@ -63,6 +64,10 @@ class MainActivityRuleSummaryTest {
             )
             assertTrue((0 until list.childCount).all {
                 list.getChildAt(it).findViewById<View>(R.id.layoutContactSchedule).visibility == View.GONE
+            })
+            assertEquals(View.VISIBLE, list.getChildAt(0).findViewById<View>(R.id.tvCollapsedQuotaRemaining).visibility)
+            assertTrue((1 until list.childCount).all {
+                list.getChildAt(it).findViewById<View>(R.id.tvCollapsedQuotaRemaining).visibility == View.GONE
             })
         }
     }
@@ -131,6 +136,46 @@ class MainActivityRuleSummaryTest {
             controller.pause().stop().restart().start().resume()
             activity.findViewById<View>(R.id.switchPause).performClick()
             assertEquals(withState(quota, R.string.rule_state_paused), summary(layoutContacts(activity).getChildAt(0)))
+        }
+    }
+
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun collapsedQuotaUpdatesThroughUsageExhaustionAndRenewal() {
+        val leadTimeMs = TimeUnit.SECONDS.toMillis(30)
+        val renewal = repository.nextQuotaRenewal(SystemClock.uptimeMillis() + leadTimeMs)
+        assertTrue(SystemClock.setCurrentTimeMillis(renewal - leadTimeMs))
+        repository.setContactBlockMode(context, name, BlockMode.QUOTA)
+        repository.setContactQuotaMinutes(context, name, 5)
+        repository.addContactQuotaUsage(context, name, 95_500L)
+        ConsentStore.grant(context)
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val list = layoutContacts(activity)
+            fun remaining() = layoutContacts(activity).findViewById<TextView>(R.id.tvCollapsedQuotaRemaining)
+            assertEquals(View.VISIBLE, remaining().visibility)
+            assertEquals(context.getString(R.string.quota_remaining_label, 3, 25), remaining().text.toString())
+
+            repository.addContactQuotaUsage(context, name, 210_000L)
+            val looper = shadowOf(Looper.getMainLooper())
+            looper.idleFor(15, TimeUnit.SECONDS)
+            assertEquals(context.getString(R.string.quota_exhausted_this_hour), remaining().text.toString())
+
+            assertTrue(SystemClock.setCurrentTimeMillis(renewal))
+            looper.idleFor(15, TimeUnit.SECONDS)
+            assertEquals(0L, repository.getContactQuotaUsedMs(context, name))
+            assertEquals(context.getString(R.string.quota_remaining_label, 5, 0), remaining().text.toString())
+
+            activity.findViewById<View>(R.id.switchPause).performClick()
+            assertEquals(View.GONE, remaining().visibility)
+            activity.findViewById<View>(R.id.switchPause).performClick()
+            assertEquals(View.VISIBLE, remaining().visibility)
+
+            list.findViewById<View>(R.id.btnExpandSchedule).performClick()
+            layoutContacts(activity)
+            assertEquals(View.GONE, list.findViewById<View>(R.id.tvCollapsedQuotaRemaining).visibility)
+            assertEquals(View.VISIBLE, list.findViewById<View>(R.id.tvQuotaRemaining).visibility)
         }
     }
 

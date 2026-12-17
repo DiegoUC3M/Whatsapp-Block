@@ -531,9 +531,28 @@ class ContactListAdapter(
             val repository = BlockedContactsRepository
             if (!repository.isContactBlockingEnabled(context, contact)) {
                 binding.tvRuleSummary.setText(R.string.rule_summary_disabled)
+                binding.tvCollapsedQuotaRemaining.isVisible = false
                 return
             }
             val blockMode = repository.getContactBlockMode(context, contact)
+            val paused = ConsentStore.hasConsent(context) && ConsentStore.isPaused(context)
+            val quotaMinutes = if (blockMode == BlockMode.QUOTA) {
+                repository.getContactQuotaMinutes(context, contact)
+            } else {
+                null
+            }
+            val quotaRemainingMs = if (!paused && quotaMinutes != null) {
+                quotaMinutes * 60_000L - repository.getContactQuotaUsedMs(context, contact)
+            } else {
+                null
+            }
+            val remainingLabel = when {
+                quotaRemainingMs == null || quotaMinutes == 0 || contact in expandedContacts -> null
+                quotaRemainingMs <= 0 -> context.getString(R.string.quota_exhausted_this_hour)
+                else -> formatQuotaRemaining(quotaRemainingMs)
+            }
+            binding.tvCollapsedQuotaRemaining.isVisible = remainingLabel != null
+            binding.tvCollapsedQuotaRemaining.text = remainingLabel
             val scheduleEnabled = blockMode == BlockMode.SCHEDULE && repository.isContactScheduleEnabled(context, contact)
             val groups = if (scheduleEnabled) {
                 scheduleGroups ?: repository.getContactScheduleGroups(context, contact)
@@ -541,16 +560,16 @@ class ContactListAdapter(
                 emptyList()
             }
             val state = when {
-                ConsentStore.hasConsent(context) && ConsentStore.isPaused(context) ->
+                paused ->
                     context.getString(R.string.rule_state_paused)
                 scheduleEnabled -> formatScheduleState(groups, Calendar.getInstance())
-                repository.isContactBlockedNow(context, contact) ->
+                quotaRemainingMs == null || quotaRemainingMs <= 0 ->
                     context.getString(R.string.rule_state_blocked_now)
                 else -> context.getString(R.string.rule_state_allowed_now)
             }
             val rule = when {
-                blockMode == BlockMode.QUOTA ->
-                    context.getString(R.string.quota_minutes_label, repository.getContactQuotaMinutes(context, contact))
+                quotaMinutes != null ->
+                    context.getString(R.string.quota_minutes_label, quotaMinutes)
                 !scheduleEnabled ->
                     context.getString(R.string.rule_summary_permanent)
                 else -> {
@@ -612,12 +631,7 @@ class ContactListAdapter(
                 ((usedMs / 1_000L) % 60L).toInt()
             )
             val quotaMs = repository.getContactQuotaMinutes(context, contact) * 60_000L
-            val remainingSeconds = ((quotaMs - usedMs).coerceAtLeast(0L) + 999L) / 1_000L
-            binding.tvQuotaRemaining.text = context.getString(
-                R.string.quota_remaining_label,
-                (remainingSeconds / 60L).toInt(),
-                (remainingSeconds % 60L).toInt()
-            )
+            binding.tvQuotaRemaining.text = formatQuotaRemaining(quotaMs - usedMs)
             val exhausted = quotaMs > 0L && usedMs >= quotaMs
             binding.tvQuotaRenewal.isVisible = exhausted
             if (exhausted) {
@@ -629,6 +643,15 @@ class ContactListAdapter(
                 R.string.daily_used_label,
                 (dailyMs / 60_000L).toInt(),
                 ((dailyMs / 1_000L) % 60L).toInt()
+            )
+        }
+
+        private fun formatQuotaRemaining(remainingMs: Long): String {
+            val remainingSeconds = (remainingMs.coerceAtLeast(0L) + 999L) / 1_000L
+            return binding.root.context.getString(
+                R.string.quota_remaining_label,
+                (remainingSeconds / 60L).toInt(),
+                (remainingSeconds % 60L).toInt()
             )
         }
 
