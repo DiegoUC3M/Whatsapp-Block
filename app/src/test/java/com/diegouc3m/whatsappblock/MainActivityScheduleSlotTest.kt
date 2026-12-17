@@ -53,6 +53,35 @@ class MainActivityScheduleSlotTest {
     }
 
     @Test
+    fun overlapAdvisoryUpdatesWhileEditingAndDoesNotPreventSaving() {
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val dialog = openAddPicker(controller.get())
+            val advisory = dialog.findViewById<TextView>(R.id.tvSlotOverlap)!!
+            val start = dialog.findViewById<ScheduleTimePicker>(R.id.slotStartTime)!!
+            val hours = start.descendants.filterIsInstance<NumberPicker>().single { it.maxValue == 23 }
+                .descendants.filterIsInstance<EditText>().single()
+
+            assertEquals(View.VISIBLE, advisory.visibility)
+            assertEquals(context.getString(R.string.slot_overlap_hint), advisory.text.toString())
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(hours.requestFocus())
+            hours.setText("18")
+            hours.clearFocus()
+            assertEquals(View.GONE, advisory.visibility)
+            assertTrue(hours.requestFocus())
+            hours.setText("16")
+            hours.clearFocus()
+            assertEquals(View.VISIBLE, advisory.visibility)
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(dialog.isShowing)
+            val expectedGroup = originalGroup.copy(slots = originalGroup.slots + TimeSlot(16, 0, 23, 59))
+            assertEquals(listOf(expectedGroup), repository.getContactScheduleGroups(context, name))
+        }
+    }
+
+    @Test
     fun previewsInclusiveDurationWhenChangingAnEndpointToOvernight() {
         val sameMinute = TimeSlot(22, 45, 22, 45)
         val group = originalGroup.copy(slots = listOf(sameMinute))

@@ -75,6 +75,7 @@
     <string name="slot_duration_minutes">Duración del bloqueo: %1$d min</string>
     <string name="slot_duration_hours">Duración del bloqueo: %1$d h</string>
     <string name="slot_duration_hours_minutes">Duración del bloqueo: %1$d h %2$02d min</string>
+    <string name="slot_overlap_hint">Esta franja se solapa con otro bloqueo del horario.</string>
     <string name="slot_start_time">Hora de inicio</string>
     <string name="slot_end_time">Hora de fin</string>
     <string name="slot_hours">Horas</string>

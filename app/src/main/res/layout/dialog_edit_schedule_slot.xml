@@ -43,6 +43,15 @@
             android:textAppearance="?attr/textAppearanceSubtitle2" />
 
         <TextView
+            android:id="@+id/tvSlotOverlap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/slot_overlap_hint"
+            android:textAppearance="?attr/textAppearanceSubtitle2"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvSlotOvernightHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
