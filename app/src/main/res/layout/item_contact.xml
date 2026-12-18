@@ -101,6 +101,30 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnPauseContact"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/pause_contact_temporarily"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvContactPausedUntil"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnResumeContact"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/resume_contact_blocking"
+            android:visibility="gone" />
+
         <!-- Block mode selection -->
         <RadioGroup
             android:id="@+id/rgBlockMode"

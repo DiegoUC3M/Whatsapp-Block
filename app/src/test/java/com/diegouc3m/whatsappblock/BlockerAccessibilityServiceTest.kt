@@ -216,6 +216,86 @@ class BlockerAccessibilityServiceTest {
         assertTrue(serviceShadow.globalActionsPerformed.isEmpty())
     }
 
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun perContactTimedPauseSkipsOnlyThatChatAndResumesOnExpiry() {
+        BlockedContactsRepository.addContact(context, "Otro")
+        launchService()
+        BlockedContactsRepository.pauseContactFor(context, CONTACT, 10_000L)
+
+        // The paused chat is allowed while another configured chat is still blocked.
+        serviceShadow.setRootInActiveWindow(chat(title = CONTACT))
+        deliverWhatsAppEvent()
+        assertTrue(serviceShadow.globalActionsPerformed.isEmpty())
+
+        serviceShadow.setRootInActiveWindow(chat(title = "Otro"))
+        deliverWhatsAppEvent()
+        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), serviceShadow.globalActionsPerformed)
+
+        // Return to the paused chat; expiry blocks it without another WhatsApp event.
+        serviceShadow.setRootInActiveWindow(chat(title = CONTACT))
+        deliverWhatsAppEvent()
+        val looper = shadowOf(Looper.getMainLooper())
+        looper.idleFor(Duration.ofMillis(9_999L))
+        assertEquals(1, serviceShadow.globalActionsPerformed.size)
+
+        looper.idleFor(Duration.ofMillis(1L))
+        assertEquals(
+            listOf(AccessibilityService.GLOBAL_ACTION_BACK, AccessibilityService.GLOBAL_ACTION_BACK),
+            serviceShadow.globalActionsPerformed
+        )
+    }
+
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun perContactTimedPauseDoesNotCountQuotaUsageWhilePaused() {
+        BlockedContactsRepository.setContactBlockMode(context, CONTACT, BlockMode.QUOTA)
+        BlockedContactsRepository.setContactQuotaMinutes(context, CONTACT, 50)
+        launchService()
+        BlockedContactsRepository.pauseContactFor(context, CONTACT, 10_000L)
+        serviceShadow.setRootInActiveWindow(chat())
+        deliverWhatsAppEvent()
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
+
+        assertEquals(0L, BlockedContactsRepository.getContactQuotaUsedMs(context, CONTACT))
+        assertTrue(serviceShadow.globalActionsPerformed.isEmpty())
+    }
+
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun perContactTimedPauseExpiringWhileLockedRechecksOpenChatOnUnlock() {
+        launchService()
+        BlockedContactsRepository.pauseContactFor(context, CONTACT, 10_000L)
+        serviceShadow.setRootInActiveWindow(chat())
+        val keyguard = shadowOf(service.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        val looper = shadowOf(Looper.getMainLooper())
+
+        looper.idleFor(Duration.ofSeconds(10))
+        assertEquals(0, serviceShadow.rootReadCount)
+
+        keyguard.setKeyguardLocked(false)
+        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        looper.idle()
+
+        assertEquals(listOf(AccessibilityService.GLOBAL_ACTION_BACK), serviceShadow.globalActionsPerformed)
+    }
+
+    @Test
+    @Config(instrumentedPackages = ["com.diegouc3m.whatsappblock"])
+    fun revokingDuringAPerContactTimedPausePreventsItsExpiryFromInspectingChats() {
+        launchService()
+        BlockedContactsRepository.pauseContactFor(context, CONTACT, 10_000L)
+        serviceShadow.setRootInActiveWindow(chat())
+
+        ConsentStore.revoke(context)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+
+        assertEquals(0, serviceShadow.rootReadCount)
+        assertTrue(serviceShadow.globalActionsPerformed.isEmpty())
+    }
+
     private fun launchService(consented: Boolean = true) {
         if (consented) ConsentStore.grant(context)
         controller = Robolectric.buildService(BlockerAccessibilityService::class.java).create()
@@ -242,6 +322,7 @@ class BlockerAccessibilityServiceTest {
         focused: Boolean = true,
         windowType: Int = AccessibilityWindowInfo.TYPE_APPLICATION,
         titleId: String = "conversation_contact_name",
+        title: String = CONTACT,
         titleVisible: Boolean = true,
         composer: Boolean = true
     ): AccessibilityNodeInfo {
@@ -254,12 +335,12 @@ class BlockerAccessibilityServiceTest {
             setFocused(focused)
         }
         shadowOf(root).setAccessibilityWindowInfo(window)
-        val title = AccessibilityNodeInfo.obtain().apply {
+        val titleNode = AccessibilityNodeInfo.obtain().apply {
             viewIdResourceName = "$pkg:id/$titleId"
             isVisibleToUser = titleVisible
-            text = CONTACT
+            text = title
         }
-        shadowOf(root).addChild(title)
+        shadowOf(root).addChild(titleNode)
         if (composer) {
             shadowOf(root).addChild(AccessibilityNodeInfo.obtain().apply {
                 viewIdResourceName = "$pkg:id/entry"

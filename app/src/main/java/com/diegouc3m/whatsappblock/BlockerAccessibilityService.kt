@@ -33,18 +33,21 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
     }
     private val pauseExpiry = Runnable { resumeAfterTimedPause() }
+    private val contactPauseExpiry = Runnable { resumeAfterContactPause() }
 
     private val rulesListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         // Counter writes are observations, not configuration changes.
         if (key == null || !isUsageCounterKey(key)) {
             stopObserving()
             contacts = BlockedContactsRepository.getBlockedContacts(this).toSet()
+            scheduleContactPauseExpiry()
         }
     }
     private val consentListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         stopObserving()
         if (!ConsentStore.hasConsent(this)) disableSelf()
         schedulePauseExpiry()
+        scheduleContactPauseExpiry()
     }
     private val interruptionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -53,6 +56,7 @@ class BlockerAccessibilityService : AccessibilityService() {
                 else -> stopObserving()
             }
             schedulePauseExpiry()
+            scheduleContactPauseExpiry()
         }
     }
 
@@ -78,6 +82,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         // Upgrades and enabling the Android service alone do not imply in-app consent.
         if (!ConsentStore.hasConsent(this)) disableSelf()
         schedulePauseExpiry()
+        scheduleContactPauseExpiry()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -92,6 +97,7 @@ class BlockerAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         stopObserving()
         handler.removeCallbacks(pauseExpiry)
+        handler.removeCallbacks(contactPauseExpiry)
         BlockedContactsRepository.unregisterListener(this, rulesListener)
         ConsentStore.unregisterListener(this, consentListener)
         if (receiverRegistered) {
@@ -119,6 +125,29 @@ class BlockerAccessibilityService : AccessibilityService() {
         evaluateChat()
     }
 
+    private fun scheduleContactPauseExpiry() {
+        handler.removeCallbacks(contactPauseExpiry)
+        if (!ConsentStore.hasConsent(this)) return
+        val now = System.currentTimeMillis()
+        val expiredCleared = canInspectNow() && BlockedContactsRepository.clearExpiredContactPauses(this, now)
+        val nextExpiry = BlockedContactsRepository.nextContactPauseExpiry(this, now)
+        if (nextExpiry != null) {
+            handler.postDelayed(contactPauseExpiry, (nextExpiry - now).coerceAtLeast(0L))
+        }
+        if (expiredCleared) {
+            evaluateChat()
+        }
+    }
+
+    private fun resumeAfterContactPause() {
+        if (!ConsentStore.hasConsent(this) || !canInspectNow()) return
+        val now = System.currentTimeMillis()
+        if (BlockedContactsRepository.clearExpiredContactPauses(this, now)) {
+            evaluateChat()
+        }
+        scheduleContactPauseExpiry()
+    }
+
     private fun canInspectNow(): Boolean = ChatSafety.canInspect(
         consented = ConsentStore.hasConsent(this),
         paused = ConsentStore.isPaused(this),
@@ -132,7 +161,10 @@ class BlockerAccessibilityService : AccessibilityService() {
             return
         }
         val chat = findVerifiedChat()
-        if (chat == null || !BlockedContactsRepository.isContactBlockingEnabled(this, chat.contact)) {
+        if (chat == null ||
+            !BlockedContactsRepository.isContactBlockingEnabled(this, chat.contact) ||
+            BlockedContactsRepository.isContactPaused(this, chat.contact)
+        ) {
             stopObserving()
             return
         }
