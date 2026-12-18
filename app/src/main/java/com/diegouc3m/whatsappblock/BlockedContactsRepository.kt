@@ -193,6 +193,7 @@ object BlockedContactsRepository {
     private const val KEY_PREFIX_QUOTA_HOUR_STAMP = "contact_quota_hour_stamp_"
     private const val KEY_PREFIX_DAILY_USED_MS = "contact_daily_used_ms_"
     private const val KEY_PREFIX_DAILY_DAY_STAMP = "contact_daily_day_stamp_"
+    private const val KEY_PREFIX_PAUSED_UNTIL = "contact_paused_until_"
 
     private val ruleSettingKeyPrefixes = listOf(
         KEY_PREFIX_SCHEDULE_ENABLED,
@@ -207,7 +208,8 @@ object BlockedContactsRepository {
         KEY_PREFIX_QUOTA_USED_MS,
         KEY_PREFIX_QUOTA_HOUR_STAMP,
         KEY_PREFIX_DAILY_USED_MS,
-        KEY_PREFIX_DAILY_DAY_STAMP
+        KEY_PREFIX_DAILY_DAY_STAMP,
+        KEY_PREFIX_PAUSED_UNTIL
     )
 
     internal enum class AddResult {
@@ -348,8 +350,58 @@ object BlockedContactsRepository {
     }
 
     fun setContactBlockingEnabled(context: Context, contact: String, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_PREFIX_BLOCKING_ENABLED + contact, enabled).apply()
+        val editor = prefs(context).edit().putBoolean(KEY_PREFIX_BLOCKING_ENABLED + contact, enabled)
+        if (!enabled) editor.remove(KEY_PREFIX_PAUSED_UNTIL + contact)
+        editor.apply()
     }
+
+    // --- Per-Contact Timed Pause ---
+
+    fun getContactPausedUntil(context: Context, contact: String): Long? =
+        prefs(context).getLong(KEY_PREFIX_PAUSED_UNTIL + contact, 0L).takeIf { it > 0L }
+
+    fun isContactPaused(context: Context, contact: String, now: Long = System.currentTimeMillis()): Boolean =
+        getContactPausedUntil(context, contact)?.let { now < it } == true
+
+    fun pauseContactFor(
+        context: Context,
+        contact: String,
+        durationMs: Long,
+        now: Long = System.currentTimeMillis()
+    ) {
+        if (durationMs <= 0L || contact !in getBlockedContacts(context)) return
+        prefs(context).edit()
+            .putLong(KEY_PREFIX_PAUSED_UNTIL + contact, now + durationMs)
+            .apply()
+    }
+
+    fun clearContactPause(context: Context, contact: String) {
+        prefs(context).edit().remove(KEY_PREFIX_PAUSED_UNTIL + contact).apply()
+    }
+
+    internal fun clearExpiredContactPauses(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
+        val p = prefs(context)
+        val expiredKeys = getBlockedContacts(context).mapNotNull { contact ->
+            val until = p.getLong(KEY_PREFIX_PAUSED_UNTIL + contact, 0L)
+            if (until in 1..now) KEY_PREFIX_PAUSED_UNTIL + contact else null
+        }
+        if (expiredKeys.isEmpty()) return false
+        val editor = p.edit()
+        expiredKeys.forEach { editor.remove(it) }
+        editor.apply()
+        return true
+    }
+
+    internal fun nextContactPauseExpiry(
+        context: Context,
+        now: Long = System.currentTimeMillis()
+    ): Long? = getBlockedContacts(context)
+        .filter { isContactBlockingEnabled(context, it) }
+        .mapNotNull { getContactPausedUntil(context, it)?.takeIf { until -> until > now } }
+        .minOrNull()
 
     // --- Per-Contact Block Mode ---
 
@@ -630,7 +682,7 @@ object BlockedContactsRepository {
 
     /** True if the contact's enabled rule would send its open chat back right now. */
     fun isContactBlockedNow(context: Context, contact: String): Boolean {
-        if (!isContactBlockingEnabled(context, contact)) return false
+        if (!isContactBlockingEnabled(context, contact) || isContactPaused(context, contact)) return false
         return when (getContactBlockMode(context, contact)) {
             BlockMode.SCHEDULE -> isWithinScheduleForContact(context, contact)
             BlockMode.QUOTA -> isContactQuotaExceeded(context, contact)

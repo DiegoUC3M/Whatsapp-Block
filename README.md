@@ -18,7 +18,7 @@ Si una franja termina antes de su hora de inicio, continúa al día siguiente. P
 
 Antes de abrir los ajustes de accesibilidad, la app explica el acceso y pide una aceptación explícita. Rechazar permite seguir configurando reglas y leyendo la política. Android exige habilitar además el servicio de forma manual. En la pantalla principal puedes pausar todos los bloqueos, revocar la autorización o borrar los datos.
 
-Usa **Pausar temporalmente** para descansar 15 minutos o 1 hora. La pantalla principal muestra la hora de reanudación automática. Puedes reanudar antes desactivando el interruptor de pausa, o usar el interruptor por sí solo para pausar sin límite.
+Usa **Pausar temporalmente** para descansar 15 minutos o 1 hora. La pantalla principal muestra la hora de reanudación automática. Puedes reanudar antes desactivando el interruptor de pausa, o usar el interruptor por sí solo para pausar sin límite. En los ajustes de cada chat también puedes usar **Pausar este chat** para pausar solo ese chat durante 15 minutos o 1 hora sin desactivar el resto de reglas.
 
 El servicio reconoce únicamente una conversación con cabecera y campo de escritura visibles, dentro de una ventana activa y enfocada de WhatsApp/Business. Recomprueba esa ventana antes de usar Atrás. El contador utiliza tiempo monotónico mientras el dispositivo está encendido y desbloqueado; se detiene al salir del chat, pausar, revocar o interrumpirse el servicio. Los horarios se comprueban también mientras un chat permanece abierto.
 

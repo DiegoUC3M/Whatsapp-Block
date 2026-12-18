@@ -30,6 +30,7 @@ import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Calendar
 import java.util.Date
+import java.util.concurrent.TimeUnit
 
 class ContactListAdapter(
     private val onDelete: (String) -> Unit,
@@ -157,9 +158,19 @@ class ContactListAdapter(
             binding.switchContactBlockingEnabled.isChecked = blockingEnabled
             binding.switchContactBlockingEnabled.setOnCheckedChangeListener { _, isChecked ->
                 BlockedContactsRepository.setContactBlockingEnabled(context, name, isChecked)
+                updateContactPauseControls(name)
                 refreshRuleSummary(name)
                 onBlockingEnabledChanged()
             }
+
+            // Per-contact temporary pause controls
+            binding.btnPauseContact.setOnClickListener { showContactTimedPauseOptions(name) }
+            binding.btnResumeContact.setOnClickListener {
+                BlockedContactsRepository.clearContactPause(context, name)
+                updateContactPauseControls(name)
+                refreshRuleSummary(name)
+            }
+            updateContactPauseControls(name)
 
             // Block mode selection
             val blockMode = BlockedContactsRepository.getContactBlockMode(context, name)
@@ -517,13 +528,55 @@ class ContactListAdapter(
                 .show()
         }
 
+        private fun showContactTimedPauseOptions(contact: String) {
+            val context = binding.root.context
+            val options = arrayOf(
+                context.getString(R.string.pause_15_minutes),
+                context.getString(R.string.pause_1_hour)
+            )
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.pause_contact_temporarily)
+                .setItems(options) { _, choice ->
+                    val durationMs = TimeUnit.MINUTES.toMillis(if (choice == 0) 15 else 60)
+                    BlockedContactsRepository.pauseContactFor(context, contact, durationMs)
+                    if (boundContact == contact) {
+                        updateContactPauseControls(contact)
+                        refreshRuleSummary(contact)
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun updateContactPauseControls(contact: String): Boolean {
+            val context = binding.root.context
+            val wasPausedVisible = binding.tvContactPausedUntil.isVisible
+            val blockingEnabled = BlockedContactsRepository.isContactBlockingEnabled(context, contact)
+            val now = System.currentTimeMillis()
+            val pausedUntil = BlockedContactsRepository.getContactPausedUntil(context, contact)
+                ?.takeIf { blockingEnabled && it > now }
+            binding.btnPauseContact.isVisible = blockingEnabled && pausedUntil == null
+            binding.tvContactPausedUntil.isVisible = pausedUntil != null
+            binding.btnResumeContact.isVisible = pausedUntil != null
+            if (pausedUntil != null) {
+                val endTime = DateFormat.getTimeFormat(context).format(Date(pausedUntil))
+                binding.tvContactPausedUntil.text = context.getString(R.string.contact_pause_until, endTime)
+            }
+            return wasPausedVisible != (pausedUntil != null)
+        }
+
         private fun applyModeVisibility(mode: BlockMode) {
             binding.layoutModeSchedule.visibility = if (mode == BlockMode.SCHEDULE) View.VISIBLE else View.GONE
             binding.layoutContactQuota.visibility = if (mode == BlockMode.QUOTA) View.VISIBLE else View.GONE
         }
 
         fun refreshBoundRuleSummary() {
-            boundContact?.let { refreshRuleSummary(it) }
+            boundContact?.let { contact ->
+                if (contact in expandedContacts) {
+                    updateContactPauseControls(contact)
+                }
+                refreshRuleSummary(contact)
+            }
         }
 
         private fun refreshRuleSummary(contact: String, scheduleGroups: List<ScheduleGroup>? = null) {
@@ -535,7 +588,10 @@ class ContactListAdapter(
                 return
             }
             val blockMode = repository.getContactBlockMode(context, contact)
-            val paused = ConsentStore.hasConsent(context) && ConsentStore.isPaused(context)
+            val now = System.currentTimeMillis()
+            val globalPaused = ConsentStore.hasConsent(context) && ConsentStore.isPaused(context, now)
+            val contactPausedUntil = repository.getContactPausedUntil(context, contact)?.takeIf { it > now }
+            val paused = globalPaused || contactPausedUntil != null
             val quotaMinutes = if (blockMode == BlockMode.QUOTA) {
                 repository.getContactQuotaMinutes(context, contact)
             } else {
@@ -560,8 +616,12 @@ class ContactListAdapter(
                 emptyList()
             }
             val state = when {
-                paused ->
+                globalPaused ->
                     context.getString(R.string.rule_state_paused)
+                contactPausedUntil != null -> {
+                    val endTime = DateFormat.getTimeFormat(context).format(Date(contactPausedUntil))
+                    context.getString(R.string.rule_state_contact_paused_until, endTime)
+                }
                 scheduleEnabled -> formatScheduleState(groups, Calendar.getInstance())
                 quotaRemainingMs == null || quotaRemainingMs <= 0 ->
                     context.getString(R.string.rule_state_blocked_now)
@@ -662,6 +722,9 @@ class ContactListAdapter(
             val runnable = object : Runnable {
                 override fun run() {
                     updateUsageCounters(contact)
+                    if (updateContactPauseControls(contact)) {
+                        refreshRuleSummary(contact)
+                    }
                     binding.root.postDelayed(this, USAGE_TICK_MS)
                 }
             }
