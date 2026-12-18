@@ -547,6 +547,25 @@ object BlockedContactsRepository {
             .apply()
     }
 
+    internal fun getScheduleCopySources(context: Context, target: String): List<String> =
+        getBlockedContacts(context)
+            .filter { it != target && getConfiguredSchedule(context, it) != null }
+            .sortedBy { it.lowercase() }
+
+    internal fun copyContactSchedule(context: Context, source: String, target: String): Boolean {
+        val contacts = getBlockedContacts(context)
+        if (source == target || source !in contacts || target !in contacts) return false
+        val groups = getConfiguredSchedule(context, source) ?: return false
+        val normalized = groups.map { group ->
+            group.copy(slots = group.slots.distinctBy { it.startMinutes to it.endMinutes }.sortedBy { it.startMinutes })
+        }
+        setContactScheduleGroups(context, target, normalized)
+        return true
+    }
+
+    private fun getConfiguredSchedule(context: Context, contact: String): List<ScheduleGroup>? =
+        getContactScheduleGroups(context, contact).takeIf { groups -> groups.any { it.days.isNotEmpty() } }
+
     /** Adds a new empty schedule group (no days, no slots) for the contact. */
     fun addContactScheduleGroup(context: Context, contact: String) {
         val current = getContactScheduleGroups(context, contact).toMutableList()

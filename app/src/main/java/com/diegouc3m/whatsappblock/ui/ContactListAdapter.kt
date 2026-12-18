@@ -28,6 +28,7 @@ import com.diegouc3m.whatsappblock.databinding.DialogEditQuotaBinding
 import com.diegouc3m.whatsappblock.databinding.DialogEditScheduleSlotBinding
 import com.diegouc3m.whatsappblock.databinding.ItemContactBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import java.util.Calendar
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -261,6 +262,7 @@ class ContactListAdapter(
                 refreshGroups(name)
             }
             binding.btnSchedulePresets.setOnClickListener { showSchedulePresetsPicker(name) }
+            binding.btnCopyContactSchedule.setOnClickListener { showCopyContactSchedulePicker(name) }
             binding.btnWeeklySchedule.setOnClickListener { showWeeklySchedule(name) }
         }
 
@@ -442,6 +444,43 @@ class ContactListAdapter(
                             ))
                             .setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.btn_replace_schedule) { _, _ -> applyPreset() }
+                            .show()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        private fun showCopyContactSchedulePicker(contact: String) {
+            val context = binding.root.context
+            val repository = BlockedContactsRepository
+            val sources = repository.getScheduleCopySources(context, contact)
+            val snackbarAnchor = binding.root.rootView.findViewById<View>(android.R.id.content) ?: binding.root
+            if (sources.isEmpty()) {
+                Snackbar.make(snackbarAnchor, R.string.copy_contact_schedule_no_sources, Snackbar.LENGTH_LONG).show()
+                return
+            }
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.btn_copy_contact_schedule)
+                .setItems(sources.toTypedArray()) { _, position ->
+                    val source = sources[position]
+                    val copySchedule = {
+                        val message = if (repository.copyContactSchedule(context, source, contact)) {
+                            refreshGroups(contact)
+                            R.string.copy_contact_schedule_success
+                        } else {
+                            R.string.copy_contact_schedule_error
+                        }
+                        Snackbar.make(snackbarAnchor, message, Snackbar.LENGTH_LONG).show()
+                    }
+                    if (repository.getContactScheduleGroups(context, contact).isEmpty()) {
+                        copySchedule()
+                    } else {
+                        MaterialAlertDialogBuilder(context)
+                            .setTitle(R.string.replace_schedule_title)
+                            .setMessage(context.getString(R.string.copy_contact_schedule_replace, source))
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.btn_replace_schedule) { _, _ -> copySchedule() }
                             .show()
                     }
                 }

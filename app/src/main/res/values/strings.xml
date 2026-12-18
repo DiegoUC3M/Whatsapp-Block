@@ -104,6 +104,11 @@
     <string name="replace_schedule_title">¿Reemplazar el horario actual?</string>
     <string name="replace_schedule_message">Se sustituirán los grupos y franjas actuales de este chat por la plantilla «%1$s».</string>
     <string name="btn_replace_schedule">Reemplazar</string>
+    <string name="btn_copy_contact_schedule">Copiar horario de otro chat</string>
+    <string name="copy_contact_schedule_no_sources">No hay otros chats con horario configurado.</string>
+    <string name="copy_contact_schedule_replace">Se sustituirán los grupos y franjas actuales de este chat por los de «%1$s».</string>
+    <string name="copy_contact_schedule_success">Horario copiado.</string>
+    <string name="copy_contact_schedule_error">No se pudo copiar el horario.</string>
     <string name="btn_weekly_schedule">Ver semana</string>
     <string name="weekly_schedule_title">Horario semanal de bloqueo</string>
     <string name="weekly_schedule_day">%1$s: %2$s</string>
