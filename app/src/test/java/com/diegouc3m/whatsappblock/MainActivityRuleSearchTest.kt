@@ -310,6 +310,7 @@ class MainActivityRuleSearchTest {
 
     @Test
     fun blockedNowFilterKeepsExpandedRuleVisibleWhileConfiguringFirstScheduleGroup() {
+        repository.addContact(context, "Familia")
         repository.addContact(context, "Trabajo")
 
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
@@ -318,30 +319,37 @@ class MainActivityRuleSearchTest {
             fun layoutList() {
                 list.measure(
                     View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1_000, View.MeasureSpec.EXACTLY)
+                    View.MeasureSpec.makeMeasureSpec(2_000, View.MeasureSpec.EXACTLY)
                 )
-                list.layout(0, 0, 480, 1_000)
+                list.layout(0, 0, 480, 2_000)
             }
 
             activity.findViewById<View>(R.id.filterBlockedNowRules).performClick()
-            assertRows(activity, "Trabajo")
+            assertRows(activity, "Familia", "Trabajo")
 
+            // Expand both rules and start configuring Trabajo's first empty schedule group.
             layoutList()
             list.getChildAt(0).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            list.getChildAt(1).findViewById<View>(R.id.btnExpandSchedule).performClick()
             layoutList()
-            val row = list.getChildAt(0)
-            row.findViewById<View>(R.id.switchContactSchedule).performClick()
-            row.findViewById<View>(R.id.btnAddContactGroup).performClick()
+            val trabajoRow = list.getChildAt(1)
+            trabajoRow.findViewById<View>(R.id.switchContactSchedule).performClick()
+            trabajoRow.findViewById<View>(R.id.btnAddContactGroup).performClick()
 
-            // Stays visible while configuring days, even across a background summary tick.
-            assertRows(activity, "Trabajo")
+            // Stays visible while configuring days, even across a background summary tick
+            // or when collapsing another rule.
+            assertRows(activity, "Familia", "Trabajo")
             shadowOf(Looper.getMainLooper()).idleFor(15, TimeUnit.SECONDS)
-            assertRows(activity, "Trabajo")
+            assertRows(activity, "Familia", "Trabajo")
 
-            // Collapsing the unblocked rule removes it from the blocked-now list.
             layoutList()
             list.getChildAt(0).findViewById<View>(R.id.btnExpandSchedule).performClick()
-            assertRows(activity)
+            assertRows(activity, "Familia", "Trabajo")
+
+            // Collapsing the unblocked rule removes only that rule from the blocked-now list.
+            layoutList()
+            list.getChildAt(1).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            assertRows(activity, "Familia")
         }
     }
 

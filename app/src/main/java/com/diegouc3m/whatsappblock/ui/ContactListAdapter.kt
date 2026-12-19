@@ -38,8 +38,8 @@ class ContactListAdapter(
     private val onRename: (String) -> Unit,
     private val onDuplicate: (String) -> Unit,
     private val expandedContacts: MutableSet<String>,
-    private val onBlockingEnabledChanged: () -> Unit,
-    private val onRuleStateChanged: () -> Unit,
+    private val onBlockingEnabledChanged: (String) -> Unit,
+    private val onRuleStateChanged: (String?) -> Unit,
     private val onSummaryTick: () -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
@@ -146,7 +146,7 @@ class ContactListAdapter(
                     notifyItemChanged(pos)
                 }
                 if (collapsed) {
-                    onRuleStateChanged()
+                    onRuleStateChanged(null)
                 }
             }
 
@@ -166,7 +166,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.setContactBlockingEnabled(context, name, isChecked)
                 updateContactPauseControls(name)
                 refreshRuleSummary(name)
-                onBlockingEnabledChanged()
+                onBlockingEnabledChanged(name)
             }
 
             // Per-contact temporary pause controls
@@ -175,7 +175,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.clearContactPause(context, name)
                 updateContactPauseControls(name)
                 refreshRuleSummary(name)
-                onRuleStateChanged()
+                onRuleStateChanged(name)
             }
             updateContactPauseControls(name)
 
@@ -588,7 +588,7 @@ class ContactListAdapter(
                         updateContactPauseControls(contact)
                         refreshRuleSummary(contact)
                     }
-                    onRuleStateChanged()
+                    onRuleStateChanged(contact)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -770,7 +770,7 @@ class ContactListAdapter(
                     updateUsageCounters(contact)
                     if (updateContactPauseControls(contact)) {
                         refreshRuleSummary(contact)
-                        onRuleStateChanged()
+                        onRuleStateChanged(contact)
                     }
                     binding.root.postDelayed(this, USAGE_TICK_MS)
                 }

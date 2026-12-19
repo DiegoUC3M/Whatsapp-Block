@@ -91,9 +91,14 @@ class MainActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = ContactListAdapter(
             ::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact,
-            ruleListState.expandedContacts, ::refreshContactList,
-            onRuleStateChanged = {
-                if (ruleListState.filter == RuleFilter.BLOCKED_NOW) refreshContactList()
+            ruleListState.expandedContacts,
+            onBlockingEnabledChanged = { contact ->
+                refreshContactList(keepVisibleExpanded = true, forceEvaluateContact = contact)
+            },
+            onRuleStateChanged = { contact ->
+                if (ruleListState.filter == RuleFilter.BLOCKED_NOW) {
+                    refreshContactList(keepVisibleExpanded = true, forceEvaluateContact = contact)
+                }
             }
         ) {
             if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) {
@@ -269,7 +274,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshContactList(keepVisibleExpanded: Boolean = false) {
+    private fun refreshContactList(
+        keepVisibleExpanded: Boolean = false,
+        forceEvaluateContact: String? = null
+    ) {
         val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty().withoutAccents()
         val filter = ruleListState.filter
         val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
@@ -290,7 +298,10 @@ class MainActivity : AppCompatActivity() {
                         RuleFilter.DISABLED -> !BlockedContactsRepository.isContactBlockingEnabled(this, contact)
                         RuleFilter.BLOCKED_NOW -> !globalPaused && (
                             BlockedContactsRepository.isContactBlockedNow(this, contact) ||
-                                (keepVisibleExpanded && contact in ruleListState.expandedContacts && contact in visibleContacts)
+                                (keepVisibleExpanded &&
+                                    contact != forceEvaluateContact &&
+                                    contact in ruleListState.expandedContacts &&
+                                    contact in visibleContacts)
                         )
                     }
             }
