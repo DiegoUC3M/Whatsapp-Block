@@ -38,7 +38,8 @@ class ContactListAdapter(
     private val onRename: (String) -> Unit,
     private val onDuplicate: (String) -> Unit,
     private val expandedContacts: MutableSet<String>,
-    private val onBlockingEnabledChanged: () -> Unit,
+    private val onBlockingEnabledChanged: (String) -> Unit,
+    private val onRuleStateChanged: (String?) -> Unit,
     private val onSummaryTick: () -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
@@ -134,7 +135,8 @@ class ContactListAdapter(
             binding.layoutContactSchedule.visibility = if (isExpanded) View.VISIBLE else View.GONE
 
             binding.btnExpandSchedule.setOnClickListener {
-                if (name in expandedContacts) {
+                val collapsed = name in expandedContacts
+                if (collapsed) {
                     expandedContacts.remove(name)
                 } else {
                     expandedContacts.add(name)
@@ -142,6 +144,9 @@ class ContactListAdapter(
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) {
                     notifyItemChanged(pos)
+                }
+                if (collapsed) {
+                    onRuleStateChanged(null)
                 }
             }
 
@@ -161,7 +166,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.setContactBlockingEnabled(context, name, isChecked)
                 updateContactPauseControls(name)
                 refreshRuleSummary(name)
-                onBlockingEnabledChanged()
+                onBlockingEnabledChanged(name)
             }
 
             // Per-contact temporary pause controls
@@ -170,6 +175,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.clearContactPause(context, name)
                 updateContactPauseControls(name)
                 refreshRuleSummary(name)
+                onRuleStateChanged(name)
             }
             updateContactPauseControls(name)
 
@@ -582,6 +588,7 @@ class ContactListAdapter(
                         updateContactPauseControls(contact)
                         refreshRuleSummary(contact)
                     }
+                    onRuleStateChanged(contact)
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -763,6 +770,7 @@ class ContactListAdapter(
                     updateUsageCounters(contact)
                     if (updateContactPauseControls(contact)) {
                         refreshRuleSummary(contact)
+                        onRuleStateChanged(contact)
                     }
                     binding.root.postDelayed(this, USAGE_TICK_MS)
                 }

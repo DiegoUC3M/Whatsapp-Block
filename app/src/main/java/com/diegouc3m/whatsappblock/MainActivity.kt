@@ -41,9 +41,16 @@ class MainActivity : AppCompatActivity() {
             )
     }
 
+    enum class RuleFilter {
+        ALL,
+        ENABLED,
+        DISABLED,
+        BLOCKED_NOW
+    }
+
     class RuleListState : ViewModel() {
         val expandedContacts = mutableSetOf<String>()
-        var enabledFilter: Boolean? = null
+        var filter: RuleFilter = RuleFilter.ALL
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -84,9 +91,21 @@ class MainActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = ContactListAdapter(
             ::confirmDeleteContact, ::showRenameContact, ::showDuplicateContact,
-            ruleListState.expandedContacts, ::refreshContactList
+            ruleListState.expandedContacts,
+            onBlockingEnabledChanged = { contact ->
+                refreshContactList(keepVisibleExpanded = true, forceEvaluateContact = contact)
+            },
+            onRuleStateChanged = { contact ->
+                if (ruleListState.filter == RuleFilter.BLOCKED_NOW) {
+                    refreshContactList(keepVisibleExpanded = true, forceEvaluateContact = contact)
+                }
+            }
         ) {
-            if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) refreshServiceStatus()
+            if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) {
+                refreshServiceStatus()
+            } else if (ruleListState.filter == RuleFilter.BLOCKED_NOW) {
+                refreshContactList(keepVisibleExpanded = true)
+            }
         }
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
         binding.rvContacts.addItemDecoration(DividerItemDecoration(this, DividerItemDecoration.VERTICAL))
@@ -194,16 +213,18 @@ class MainActivity : AppCompatActivity() {
             if (actionId == EditorInfo.IME_ACTION_DONE) { addContact(); true } else false
         }
         binding.etRuleSearch.doOnTextChanged { _, _, _, _ -> refreshContactList() }
-        binding.ruleStatusFilter.check(when (ruleListState.enabledFilter) {
-            true -> R.id.filterEnabledRules
-            false -> R.id.filterDisabledRules
-            null -> R.id.filterAllRules
+        binding.ruleStatusFilter.check(when (ruleListState.filter) {
+            RuleFilter.ALL -> R.id.filterAllRules
+            RuleFilter.ENABLED -> R.id.filterEnabledRules
+            RuleFilter.DISABLED -> R.id.filterDisabledRules
+            RuleFilter.BLOCKED_NOW -> R.id.filterBlockedNowRules
         })
         binding.ruleStatusFilter.setOnCheckedStateChangeListener { _, checkedIds ->
-            ruleListState.enabledFilter = when (checkedIds.singleOrNull()) {
-                R.id.filterEnabledRules -> true
-                R.id.filterDisabledRules -> false
-                else -> null
+            ruleListState.filter = when (checkedIds.singleOrNull()) {
+                R.id.filterEnabledRules -> RuleFilter.ENABLED
+                R.id.filterDisabledRules -> RuleFilter.DISABLED
+                R.id.filterBlockedNowRules -> RuleFilter.BLOCKED_NOW
+                else -> RuleFilter.ALL
             }
             refreshContactList()
         }
@@ -253,21 +274,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshContactList() {
+    private fun refreshContactList(
+        keepVisibleExpanded: Boolean = false,
+        forceEvaluateContact: String? = null
+    ) {
         val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty().withoutAccents()
-        val enabledFilter = ruleListState.enabledFilter
+        val filter = ruleListState.filter
         val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
         ruleListState.expandedContacts.retainAll(savedContacts)
+        val now = System.currentTimeMillis()
+        val globalPaused = ConsentStore.hasConsent(this) && ConsentStore.isPaused(this, now)
+        val visibleContacts = if (keepVisibleExpanded) {
+            adapter.currentList.mapTo(mutableSetOf()) { it.name }
+        } else {
+            emptySet()
+        }
         val contacts = savedContacts
-            .filter {
-                (query.isEmpty() || it.withoutAccents().contains(query, ignoreCase = true)) &&
-                    (enabledFilter == null || BlockedContactsRepository.isContactBlockingEnabled(this, it) == enabledFilter)
+            .filter { contact ->
+                (query.isEmpty() || contact.withoutAccents().contains(query, ignoreCase = true)) &&
+                    when (filter) {
+                        RuleFilter.ALL -> true
+                        RuleFilter.ENABLED -> BlockedContactsRepository.isContactBlockingEnabled(this, contact)
+                        RuleFilter.DISABLED -> !BlockedContactsRepository.isContactBlockingEnabled(this, contact)
+                        RuleFilter.BLOCKED_NOW -> !globalPaused && (
+                            BlockedContactsRepository.isContactBlockedNow(this, contact) ||
+                                (keepVisibleExpanded &&
+                                    contact != forceEvaluateContact &&
+                                    contact in ruleListState.expandedContacts &&
+                                    contact in visibleContacts)
+                        )
+                    }
             }
             .map { ContactListAdapter.ContactItem(name = it) }
         adapter.submitSortedList(contacts)
         binding.tvEmpty.setText(when {
             savedContacts.isEmpty() -> R.string.no_contacts
-            enabledFilter != null -> R.string.no_matching_filtered_rules
+            filter == RuleFilter.BLOCKED_NOW && query.isEmpty() -> R.string.no_blocked_now_rules
+            filter != RuleFilter.ALL -> R.string.no_matching_filtered_rules
             else -> R.string.no_matching_rules
         })
         binding.tvEmpty.visibility = if (contacts.isEmpty()) View.VISIBLE else View.GONE
@@ -308,6 +351,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnRevoke.isEnabled = consent || enabled
         adapter.refreshRuleSummaries()
+        if (ruleListState.filter == RuleFilter.BLOCKED_NOW) refreshContactList()
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
