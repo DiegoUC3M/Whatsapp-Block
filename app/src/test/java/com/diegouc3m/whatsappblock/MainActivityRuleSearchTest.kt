@@ -308,6 +308,43 @@ class MainActivityRuleSearchTest {
         }
     }
 
+    @Test
+    fun blockedNowFilterKeepsExpandedRuleVisibleWhileConfiguringFirstScheduleGroup() {
+        repository.addContact(context, "Trabajo")
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val list = activity.findViewById<RecyclerView>(R.id.rvContacts)
+            fun layoutList() {
+                list.measure(
+                    View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1_000, View.MeasureSpec.EXACTLY)
+                )
+                list.layout(0, 0, 480, 1_000)
+            }
+
+            activity.findViewById<View>(R.id.filterBlockedNowRules).performClick()
+            assertRows(activity, "Trabajo")
+
+            layoutList()
+            list.getChildAt(0).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            layoutList()
+            val row = list.getChildAt(0)
+            row.findViewById<View>(R.id.switchContactSchedule).performClick()
+            row.findViewById<View>(R.id.btnAddContactGroup).performClick()
+
+            // Stays visible while configuring days, even across a background summary tick.
+            assertRows(activity, "Trabajo")
+            shadowOf(Looper.getMainLooper()).idleFor(15, TimeUnit.SECONDS)
+            assertRows(activity, "Trabajo")
+
+            // Collapsing the unblocked rule removes it from the blocked-now list.
+            layoutList()
+            list.getChildAt(0).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            assertRows(activity)
+        }
+    }
+
     private fun assertRows(activity: MainActivity, vararg expectedNames: String) {
         val adapter = activity.findViewById<RecyclerView>(R.id.rvContacts).adapter as ContactListAdapter
         val expected = expectedNames.toList()

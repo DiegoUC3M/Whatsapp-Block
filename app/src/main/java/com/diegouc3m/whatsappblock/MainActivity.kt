@@ -99,7 +99,7 @@ class MainActivity : AppCompatActivity() {
             if (binding.tvPauseUntil.isVisible && !ConsentStore.isPaused(this)) {
                 refreshServiceStatus()
             } else if (ruleListState.filter == RuleFilter.BLOCKED_NOW) {
-                refreshContactList()
+                refreshContactList(keepVisibleExpanded = true)
             }
         }
         binding.rvContacts.layoutManager = LinearLayoutManager(this)
@@ -269,13 +269,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshContactList() {
+    private fun refreshContactList(keepVisibleExpanded: Boolean = false) {
         val query = binding.etRuleSearch.text?.toString()?.trim().orEmpty().withoutAccents()
         val filter = ruleListState.filter
         val savedContacts = BlockedContactsRepository.getBlockedContacts(this)
         ruleListState.expandedContacts.retainAll(savedContacts)
         val now = System.currentTimeMillis()
         val globalPaused = ConsentStore.hasConsent(this) && ConsentStore.isPaused(this, now)
+        val visibleContacts = if (keepVisibleExpanded) {
+            adapter.currentList.mapTo(mutableSetOf()) { it.name }
+        } else {
+            emptySet()
+        }
         val contacts = savedContacts
             .filter { contact ->
                 (query.isEmpty() || contact.withoutAccents().contains(query, ignoreCase = true)) &&
@@ -283,7 +288,10 @@ class MainActivity : AppCompatActivity() {
                         RuleFilter.ALL -> true
                         RuleFilter.ENABLED -> BlockedContactsRepository.isContactBlockingEnabled(this, contact)
                         RuleFilter.DISABLED -> !BlockedContactsRepository.isContactBlockingEnabled(this, contact)
-                        RuleFilter.BLOCKED_NOW -> !globalPaused && BlockedContactsRepository.isContactBlockedNow(this, contact)
+                        RuleFilter.BLOCKED_NOW -> !globalPaused && (
+                            BlockedContactsRepository.isContactBlockedNow(this, contact) ||
+                                (keepVisibleExpanded && contact in ruleListState.expandedContacts && contact in visibleContacts)
+                        )
                     }
             }
             .map { ContactListAdapter.ContactItem(name = it) }
