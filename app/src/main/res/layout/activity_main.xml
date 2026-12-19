@@ -152,6 +152,14 @@
                 android:layout_height="wrap_content"
                 android:saveEnabled="false"
                 android:text="@string/filter_disabled_rules" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filterBlockedNowRules"
+                style="@style/Widget.MaterialComponents.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:saveEnabled="false"
+                android:text="@string/filter_blocked_now_rules" />
         </com.google.android.material.chip.ChipGroup>
 
         <TextView

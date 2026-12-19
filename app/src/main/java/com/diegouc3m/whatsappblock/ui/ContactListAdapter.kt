@@ -39,6 +39,7 @@ class ContactListAdapter(
     private val onDuplicate: (String) -> Unit,
     private val expandedContacts: MutableSet<String>,
     private val onBlockingEnabledChanged: () -> Unit,
+    private val onRuleStateChanged: () -> Unit,
     private val onSummaryTick: () -> Unit
 ) : ListAdapter<ContactListAdapter.ContactItem, ContactListAdapter.ViewHolder>(ContactDiffCallback()) {
 
@@ -170,6 +171,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.clearContactPause(context, name)
                 updateContactPauseControls(name)
                 refreshRuleSummary(name)
+                onRuleStateChanged()
             }
             updateContactPauseControls(name)
 
@@ -184,6 +186,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.setContactBlockMode(context, name, mode)
                 applyModeVisibility(mode)
                 refreshRuleSummary(name)
+                onRuleStateChanged()
             }
 
             // Hourly quota controls
@@ -206,7 +209,9 @@ class ContactListAdapter(
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    onRuleStateChanged()
+                }
             })
 
             // Schedule switch
@@ -219,6 +224,7 @@ class ContactListAdapter(
                 BlockedContactsRepository.setContactScheduleEnabled(context, name, isChecked)
                 binding.layoutContactSlots.visibility = if (isChecked) View.VISIBLE else View.GONE
                 refreshRuleSummary(name)
+                onRuleStateChanged()
             }
 
             // Schedule groups RecyclerView
@@ -255,7 +261,7 @@ class ContactListAdapter(
             )
             groupAdapter = adapter
             binding.rvContactGroups.adapter = adapter
-            refreshGroups(name)
+            refreshGroups(name, notifyList = false)
 
             binding.btnAddContactGroup.setOnClickListener {
                 BlockedContactsRepository.addContactScheduleGroup(context, name)
@@ -295,6 +301,7 @@ class ContactListAdapter(
                     updateUsageCounters(contact)
                     refreshRuleSummary(contact)
                 }
+                onRuleStateChanged()
                 dialog.dismiss()
             }
             input.setOnEditorActionListener { _, actionId, _ ->
@@ -582,6 +589,7 @@ class ContactListAdapter(
                         updateContactPauseControls(contact)
                         refreshRuleSummary(contact)
                     }
+                    onRuleStateChanged()
                 }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
@@ -763,6 +771,7 @@ class ContactListAdapter(
                     updateUsageCounters(contact)
                     if (updateContactPauseControls(contact)) {
                         refreshRuleSummary(contact)
+                        onRuleStateChanged()
                     }
                     binding.root.postDelayed(this, USAGE_TICK_MS)
                 }
@@ -780,12 +789,13 @@ class ContactListAdapter(
             boundContact?.takeIf { it in expandedContacts }?.let { startUsageTicker(it) }
         }
 
-        private fun refreshGroups(contact: String) {
+        private fun refreshGroups(contact: String, notifyList: Boolean = true) {
             if (boundContact != contact) return
             val context = binding.root.context
             val groups = BlockedContactsRepository.getContactScheduleGroups(context, contact)
             groupAdapter?.submit(groups)
             refreshRuleSummary(contact, groups)
+            if (notifyList) onRuleStateChanged()
         }
     }
 

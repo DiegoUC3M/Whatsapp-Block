@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.diegouc3m.whatsappblock.ui.ContactListAdapter
@@ -19,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -30,6 +32,7 @@ class MainActivityRuleSearchTest {
     @Before
     fun clearRules() {
         repository.clearAll(context)
+        ConsentStore.revoke(context)
     }
 
     @Test
@@ -200,6 +203,108 @@ class MainActivityRuleSearchTest {
             val activity = controller.get()
             assertEquals(true, activity.findViewById<CompoundButton>(R.id.filterDisabledRules).isChecked)
             assertRows(activity, "Trabajo")
+        }
+    }
+
+    @Test
+    fun filtersByCurrentlyBlockedRulesAcrossModesAndSearch() {
+        val allDays = (0 until ScheduleGroup.DAY_COUNT).toSet()
+        repository.addContact(context, "1-Permanente")
+        repository.addContact(context, "2-HorarioActivo")
+        repository.setContactScheduleEnabled(context, "2-HorarioActivo", true)
+        repository.setContactScheduleGroups(context, "2-HorarioActivo", listOf(ScheduleGroup(allDays, emptyList())))
+
+        repository.addContact(context, "3-HorarioLibre")
+        repository.setContactScheduleEnabled(context, "3-HorarioLibre", true)
+        repository.addContactScheduleGroup(context, "3-HorarioLibre")
+
+        repository.addContact(context, "4-CuotaAgotada")
+        repository.setContactBlockMode(context, "4-CuotaAgotada", BlockMode.QUOTA)
+        repository.setContactQuotaMinutes(context, "4-CuotaAgotada", 1)
+        repository.addContactQuotaUsage(context, "4-CuotaAgotada", 60_000L)
+
+        repository.addContact(context, "5-CuotaDisponible")
+        repository.setContactBlockMode(context, "5-CuotaDisponible", BlockMode.QUOTA)
+        repository.setContactQuotaMinutes(context, "5-CuotaDisponible", 5)
+
+        repository.addContact(context, "6-Pausado")
+        repository.pauseContactFor(context, "6-Pausado", TimeUnit.MINUTES.toMillis(15))
+
+        repository.addContact(context, "7-Desactivado")
+        repository.setContactBlockingEnabled(context, "7-Desactivado", false)
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val search = activity.findViewById<EditText>(R.id.etRuleSearch)
+            val empty = activity.findViewById<TextView>(R.id.tvEmpty)
+
+            activity.findViewById<View>(R.id.filterBlockedNowRules).performClick()
+            assertRows(activity, "1-Permanente", "2-HorarioActivo", "4-CuotaAgotada")
+            assertEquals(View.GONE, empty.visibility)
+
+            search.setText("cuota")
+            assertRows(activity, "4-CuotaAgotada")
+
+            search.setText("libre")
+            assertRows(activity)
+            assertEquals(View.VISIBLE, empty.visibility)
+            assertEquals(activity.getString(R.string.no_matching_filtered_rules), empty.text.toString())
+
+            search.setText("")
+            controller.recreate()
+            val recreated = controller.get()
+            assertEquals(true, recreated.findViewById<CompoundButton>(R.id.filterBlockedNowRules).isChecked)
+            assertRows(recreated, "1-Permanente", "2-HorarioActivo", "4-CuotaAgotada")
+        }
+    }
+
+    @Test
+    fun blockedNowFilterUpdatesOnGlobalPauseContactPauseAndQuotaExhaustion() {
+        ConsentStore.grant(context)
+        repository.addContact(context, "Cuota")
+        repository.setContactBlockMode(context, "Cuota", BlockMode.QUOTA)
+        repository.setContactQuotaMinutes(context, "Cuota", 1)
+        repository.addContact(context, "Trabajo")
+
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val empty = activity.findViewById<TextView>(R.id.tvEmpty)
+            val list = activity.findViewById<RecyclerView>(R.id.rvContacts)
+            fun layoutList() {
+                list.measure(
+                    View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1_000, View.MeasureSpec.EXACTLY)
+                )
+                list.layout(0, 0, 480, 1_000)
+            }
+
+            activity.findViewById<View>(R.id.filterBlockedNowRules).performClick()
+            assertRows(activity, "Trabajo")
+
+            // Global pause hides all blocked-now chats and shows the specific empty state.
+            activity.findViewById<View>(R.id.switchPause).performClick()
+            assertRows(activity)
+            assertEquals(View.VISIBLE, empty.visibility)
+            assertEquals(activity.getString(R.string.no_blocked_now_rules), empty.text.toString())
+
+            // Unpausing restores them.
+            activity.findViewById<View>(R.id.switchPause).performClick()
+            assertRows(activity, "Trabajo")
+
+            // Exhausting quota brings the chat into the blocked-now list on summary tick.
+            repository.addContactQuotaUsage(context, "Cuota", 60_000L)
+            shadowOf(Looper.getMainLooper()).idleFor(15, TimeUnit.SECONDS)
+            assertRows(activity, "Cuota", "Trabajo")
+
+            // Pausing an individual chat removes it from the blocked-now list immediately.
+            layoutList()
+            list.getChildAt(1).findViewById<View>(R.id.btnExpandSchedule).performClick()
+            layoutList()
+            list.getChildAt(1).findViewById<View>(R.id.btnPauseContact).performClick()
+            val pauseDialog = ShadowDialog.getLatestDialog() as AlertDialog
+            pauseDialog.listView.performItemClick(pauseDialog.listView.getChildAt(0), 0, 0L)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertRows(activity, "Cuota")
         }
     }
 
